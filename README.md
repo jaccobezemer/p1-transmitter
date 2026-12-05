@@ -110,9 +110,9 @@ Dit is een volledige herbouw; de bestaande `sdkconfig` is al bijgewerkt.
 
 ## CC1101-radio (primair)
 
-Na elk geldig telegram (elke seconde) stuurt de zender een pakket van 44 bytes met de P1-waarden
-via de CC1101. Het hele telegram past niet in de radio; de P1-meterbrug gebruikt alleen deze
-waarden. De radio werkt zonder WiFi, dus ook in setup-modus. Daarnaast gaat het volledige
+Na elk geldig telegram (elke seconde) stuurt de zender een pakket met de P1-waarden via de CC1101
+(44 bytes, versleuteld 57 bytes over de lucht). Het hele telegram past niet in de radio; de
+P1-meterbrug gebruikt alleen deze waarden. De radio werkt zonder WiFi, dus ook in setup-modus. Daarnaast gaat het volledige
 telegram nog via UDP naar de ontvangers die via mDNS gevonden worden (reserve en andere ontvangers).
 
 Module: E07-M1101D-SMA (CC1101, 433 MHz), bedrading van het oude KaKu-bordje:
