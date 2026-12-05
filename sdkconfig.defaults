@@ -1,0 +1,19 @@
+# Wemos/LOLIN S2 mini: ESP32-S2FN4R2, 4 MB flash, native USB (geen USB-Serial-JTAG)
+CONFIG_IDF_TARGET="esp32s2"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_FREERTOS_HZ=1000
+# Geen console: de ROM-USB-CDC-console van de S2 liet de chip vastlopen (watchdog/panic) zodra er
+# geen pc meelas. Logs gaan via de netwerklog (TCP 23), crashes via de coredump in flash.
+CONFIG_ESP_CONSOLE_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+# Meer sockets: iOS opent in het setup-portaal veel verbindingen tegelijk (standaard 10 -> ENFILE)
+CONFIG_LWIP_MAX_SOCKETS=16
+# Eigen partitietabel: 2x app (OTA via de webpagina) + coredump-partitie
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# Crash bewaren in flash (ELF), samenvatting wordt na herstart in de netwerklog gezet
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+# OTA: nieuwe firmware draait eerst op proef; crasht hij binnen 60 s, dan terug naar de vorige
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

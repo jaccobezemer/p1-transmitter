@@ -1,0 +1,20 @@
+{
+    "idf.currentSetup": "C:\\Users\\jacco\\esp\\v5.5.1\\esp-idf",
+    "idf.openOcdConfigs": [
+        "interface/ftdi/esp_ftdi.cfg",
+        "target/esp32s2.cfg"
+    ],
+    "idf.customExtraVars": {
+        "IDF_TARGET": "esp32s2"
+    },
+    "clangd.path": "C:\\Users\\jacco\\.espressif\\tools\\esp-clang\\esp-19.1.2_20250312\\esp-clang\\bin\\clangd.exe",
+    "clangd.arguments": [
+      "--background-index",
+      "--query-driver=**",
+      "--compile-commands-dir=c:\\Users\\jacco\\Documents\\ESP\\p1-zender\\build"
+    ],
+    "idf.flashType": "UART",
+    "idf.port": "COM4",
+    "idf.monitorPort": "COM5",
+    "idf.monitorNoReset": true
+}

@@ -1,0 +1,132 @@
+menu "P1-zender"
+
+    comment "Standaardwaarden. Wijzig ze liever op de webpagina (http://<hostnaam>.local)."
+    comment "Wat daar is opgeslagen (NVS) gaat voor; 'Instellingen naar standaard' wist dat."
+
+    config P1Z_HOSTNAME
+        string "Hostnaam"
+        default "p1-zender"
+
+    config P1Z_WIFI_LOW_POWER
+        bool "WiFi-energiebesparing (aan bij voeding uit de P1-poort)"
+        default n
+        help
+            Modem-sleep verlaagt het gemiddelde stroomverbruik, maar voegt tot ~100 ms
+            vertraging toe. Alleen aanzetten als de ESP uit de P1-poort (max. 250 mA) gevoed wordt.
+
+    choice P1Z_LINK
+        prompt "WiFi-methode naar de ontvangers"
+        default P1Z_LINK_UDP
+        help
+            Hoe de P1-data over WiFi gaat. Kies in de P1-meterbrug dezelfde methode.
+
+        config P1Z_LINK_UDP
+            bool "UDP: volledig telegram naar ontvangers via mDNS"
+        config P1Z_LINK_ESPNOW
+            bool "ESP-NOW: versleuteld waardenpakket (AES-CCM), broadcast"
+            help
+                Zelfde versleutelde 57-byte frame als de CC1101-radio (sleutel radio_key.h).
+                Zender en ontvanger moeten op hetzelfde WiFi-kanaal zitten: verbind beide met
+                hetzelfde accesspoint. Werkt niet in setup-modus (SoftAP).
+                Of zet aan beide kanten "zonder WiFi-verbinding" aan met hetzelfde vaste kanaal.
+    endchoice
+
+    config P1Z_ESPNOW_NO_WIFI
+        bool "ESP-NOW zonder WiFi-verbinding (vast kanaal)"
+        depends on P1Z_LINK_ESPNOW
+        default n
+        help
+            Niet met het accesspoint verbinden: ESP-NOW zendt op een vast kanaal. Zet in de
+            P1-meterbrug dezelfde optie en hetzelfde kanaal aan. Geen mDNS en geen setup-portal;
+            webpagina en netwerklogs alleen via het onderhouds-AP (hieronder).
+
+    config P1Z_ESPNOW_CHANNEL
+        int "ESP-NOW-kanaal (gelijk aan de P1-meterbrug)"
+        range 1 13
+        default 1
+
+    config P1Z_MAINT_AP
+        bool "Onderhouds-AP altijd aan (zonder WiFi-verbinding)"
+        default y
+        help
+            De zender opent een eigen open WiFi-netwerk (naam = hostnaam) op het ESP-NOW-kanaal.
+            Webpagina op http://192.168.4.1, logs met: python tools/netlog.py 192.168.4.1
+            Uit: de knop 2 tot 5 s vasthouden zet het 30 minuten aan.
+
+    config P1Z_RADIO_CC1101
+        bool "CC1101-radio (434 MHz) gebruiken"
+        default y
+        help
+            Pinnen en frequentie staan in main/radio_config.h.
+
+    choice P1Z_RADIO_DRATE
+        prompt "CC1101-datasnelheid (gelijk aan de P1-meterbrug)"
+        depends on P1Z_RADIO_CC1101
+        default P1Z_RADIO_DRATE_38K4
+        help
+            Lager = gevoeliger ontvanger (meer bereik), maar langere zendtijd per pakket.
+            Bij 1 pakket per seconde: 38,4k ~1,5 %, 19,2k ~3 %, 9,6k ~6 % zendtijd (limiet
+            in de 433 MHz-band: 10 %). Moet in de zender en de meterbrug gelijk zijn.
+
+        config P1Z_RADIO_DRATE_38K4
+            bool "38,4 kbps (bandbreedte 101 kHz)"
+        config P1Z_RADIO_DRATE_19K2
+            bool "19,2 kbps (bandbreedte 81 kHz, ~2 dB gevoeliger)"
+        config P1Z_RADIO_DRATE_9K6
+            bool "9,6 kbps (bandbreedte 68 kHz, ~4 dB gevoeliger)"
+    endchoice
+
+    config P1Z_MDNS_SERVICE
+        string "mDNS-servicetype van de ontvangers"
+        default "_p1udp"
+        help
+            De zender zoekt via mDNS naar "<servicetype>._udp" en stuurt elk telegram naar
+            alle gevonden ontvangers (max. 4). De P1-meterbrug kondigt zich onder deze naam aan.
+
+    config P1Z_STATIC_DESTINATIONS
+        string "Vaste bestemmingen naast mDNS (optioneel, IPv4, komma-gescheiden, :poort)"
+        default ""
+        help
+            Alleen nodig als mDNS niet werkt (bv. ontvanger in een ander VLAN zonder mDNS-reflector).
+
+    config P1Z_UDP_PORT
+        int "UDP-poort voor vaste bestemmingen"
+        range 1 65535
+        default 5005
+
+    config P1Z_UART_NUM
+        int "UART-nummer (ESP32-S2 heeft alleen UART0 en UART1)"
+        range 1 1
+        default 1
+
+    config P1Z_RX_GPIO
+        int "RX GPIO (P1 Data, pin 5)"
+        default 1
+        help
+            S2 mini: niet gebruiken: GPIO0 (knop), GPIO15 (led), GPIO19/20 (USB), GPIO45/46 (strapping).
+
+    config P1Z_LED_GPIO
+        int "Status-led GPIO (S2 mini: 15, -1 = geen)"
+        range -1 46
+        default 15
+
+    config P1Z_BUTTON_GPIO
+        int "Knop GPIO (kort = testmodus, 2-5 s = onderhouds-AP, 5 s = WiFi wissen; S2 mini: 0)"
+        range -1 46
+        default 0
+
+    config P1Z_INVERT_RX
+        bool "RX in de UART inverteren"
+        default n
+        help
+            Uit bij de BS170-niveauomzetter: die keert het geïnverteerde P1-signaal al om (getest:
+            P1-splitter + BS170, R1 1k naar 5V, R2 10k naar 3V3). Aan bij een directe aansluiting
+            met pull-up naar 3V3, zonder transistor.
+            Klopt de polariteit niet, dan komen er geen telegrammen binnen. Ook op de webpagina
+            in te stellen.
+
+    config P1Z_DSMR_LEGACY
+        bool "Oude meter: DSMR 2/3 (9600 7E1, geen CRC)"
+        default n
+
+endmenu
