@@ -3,7 +3,7 @@
 
     python tools/netlog.py                  # p1-zender.local
     python tools/netlog.py 192.168.3.192    # or an IP address / other hostname
-    python tools/netlog.py p1-zender.local --elf build/p1_udp_zender.elf
+    python tools/netlog.py p1-zender.local --elf build/p1_zender.elf
 
 On connect you first get the buffered history (about 8 KB, boot messages included, and after a
 crash also the lines from before the crash), then live output. Stop with Ctrl+C.

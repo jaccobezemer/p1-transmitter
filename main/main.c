@@ -534,7 +534,7 @@ static void p1_task(void *arg)
     if (g_set.invert_rx) ESP_ERROR_CHECK(uart_set_line_inverse(port, UART_SIGNAL_RXD_INV));
     ESP_LOGI(TAG, "P1: UART%d RX=GPIO%d %s, %s", (int)port, CONFIG_P1Z_RX_GPIO,
              with_crc ? "115200 8N1 (DSMR 4/5)" : "9600 7E1 (DSMR 2/3)",
-             g_set.invert_rx ? "RX geïnverteerd" : "RX niet geïnverteerd");
+             g_set.invert_rx ? "UART draait RX om" : "UART draait RX niet om");
 
     static p1_framer_t f;
     p1_framer_init(&f);
@@ -697,8 +697,8 @@ static void web_status(cJSON *groups)
     }
     webui_item(g, "Telegrammen ok / CRC-fout / te lang", "%lu / %lu / %lu", (unsigned long)s_stats.ok,
                (unsigned long)s_stats.crc_err, (unsigned long)s_stats.overflow);
-    webui_item(g, "Meter", "%s, RX %s", g_set.dsmr_legacy ? "DSMR 2/3 (9600 7E1)" : "DSMR 4/5 (115200)",
-               g_set.invert_rx ? "geïnverteerd" : "niet geïnverteerd");
+    webui_item(g, "Meter", "%s", g_set.dsmr_legacy ? "DSMR 2/3 (9600 7E1, RX geïnverteerd)"
+                                                   : "DSMR 4/5 (115200, RX geïnverteerd)");
     if (s_fake_on) {
         webui_item(g, "TESTMODUS", "nep-P1-data, elke seconde");
         webui_button(g, "Testmodus stoppen", "test_off");
@@ -822,8 +822,10 @@ void app_main(void)
     // Logs over TCP port 23 (also in setup mode and on the maintenance AP, via 192.168.4.1).
     log_net_start_server();
     if (!s_setup_mode) {
+        // Old and new project name: firmware of either may be uploaded (rename without USB).
+        static const char *const ota_projects[] = {"p1_zender", "p1_udp_zender", NULL};
         static const webui_cfg_t web = {.title = "P1-zender", .cfg = &g_set_table, .status = web_status,
-                                        .action = web_action};
+                                        .action = web_action, .ota_projects = ota_projects};
         webui_start(&web);    // also on the maintenance AP (standalone)
         // hostname p1-zender.local (web page, network log), UDP: receiver search
         if (!set_standalone()) mdns_setup();

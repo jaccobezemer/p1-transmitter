@@ -70,7 +70,7 @@ standaard" wist alle opgeslagen instellingen (de WiFi-gegevens blijven), zodat m
 Pinnen staan alleen in menuconfig en `main/radio_config.h`.
 
 **Firmware bijwerken:** bouw zoals altijd, kies op de webpagina onder Systeem het bestand
-`build/p1_udp_zender.bin` en upload het. Het apparaat controleert eerst of het een firmware voor deze chip
+`build/p1_zender.bin` en upload het. Het apparaat controleert eerst of het een firmware voor deze chip
 en dit project is (een .bin van het andere project wordt geweigerd), schrijft hem in de andere
 app-partitie en herstart. De nieuwe firmware draait daarna **60 s op proef**: loopt hij in die tijd
 vast of herstart hij, dan start de bootloader weer de vorige versie. Na 60 s wordt hij definitief

@@ -279,24 +279,50 @@ static esp_err_t restart_post(httpd_req_t *req)
     return ESP_OK;
 }
 
-static esp_err_t ota_fail(httpd_req_t *req, esp_ota_handle_t h, char *buf, const char *msg)
+// Reads and discards the rest of the request body. Without this the browser is still sending
+// when the error reply arrives, gets a reset and shows "connection broken" instead of the reason.
+static void ota_drain(httpd_req_t *req, size_t remaining)
+{
+    char tmp[512];
+    int timeouts = 0;
+    while (remaining > 0) {
+        int n = httpd_req_recv(req, tmp, remaining < sizeof(tmp) ? remaining : sizeof(tmp));
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < 3) continue;
+        if (n <= 0) return;
+        remaining -= (size_t)n;
+    }
+}
+
+// remaining: body bytes not read yet (0 when the connection itself failed).
+static esp_err_t ota_fail(httpd_req_t *req, esp_ota_handle_t h, char *buf, size_t remaining, const char *msg)
 {
     ESP_LOGE(TAG, "Update mislukt: %s", msg);
     if (h) esp_ota_abort(h);
     free(buf);
+    ota_drain(req, remaining);
     httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, msg);
     return ESP_FAIL;
+}
+
+// The uploaded image belongs to this project, or to one of webui_cfg_t.ota_projects.
+static bool ota_project_ok(const char *name)
+{
+    const esp_app_desc_t *cur = esp_app_get_description();
+    if (strncmp(name, cur->project_name, sizeof(cur->project_name)) == 0) return true;
+    for (const char *const *p = s_cfg.ota_projects; p && *p; p++)
+        if (strncmp(name, *p, sizeof(cur->project_name)) == 0) return true;
+    return false;
 }
 
 // POST /update with the raw .bin as body.
 static esp_err_t ota_post(httpd_req_t *req)
 {
     const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
-    if (!part) return ota_fail(req, 0, NULL, "Geen OTA-partitie (eerst eenmaal via USB flashen)");
-    if (req->content_len < OTA_HDR_NEED) return ota_fail(req, 0, NULL, "Bestand te klein voor firmware");
-    if (req->content_len > part->size) return ota_fail(req, 0, NULL, "Firmware groter dan de app-partitie");
+    if (!part) return ota_fail(req, 0, NULL, req->content_len, "Geen OTA-partitie (eerst eenmaal via USB flashen)");
+    if (req->content_len < OTA_HDR_NEED) return ota_fail(req, 0, NULL, req->content_len, "Bestand te klein voor firmware");
+    if (req->content_len > part->size) return ota_fail(req, 0, NULL, req->content_len, "Firmware groter dan de app-partitie");
     char *buf = malloc(OTA_BUF);
-    if (!buf) return ota_fail(req, 0, NULL, "Geen geheugen");
+    if (!buf) return ota_fail(req, 0, NULL, req->content_len, "Geen geheugen");
 
     ESP_LOGI(TAG, "Update ontvangen: %u bytes naar %s", (unsigned)req->content_len, part->label);
     esp_ota_handle_t h = 0;
@@ -307,7 +333,7 @@ static esp_err_t ota_post(httpd_req_t *req)
         if (want > remaining) want = remaining;
         int n = httpd_req_recv(req, buf + fill, want);
         if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < 5) continue;
-        if (n <= 0) return ota_fail(req, h, buf, "Ontvangstfout");
+        if (n <= 0) return ota_fail(req, h, buf, 0, "Ontvangstfout");
         fill += (size_t)n;
         remaining -= (size_t)n;
         if (h == 0) {
@@ -316,22 +342,22 @@ static esp_err_t ota_post(httpd_req_t *req)
             const esp_image_header_t *ih = (const esp_image_header_t *)buf;
             esp_app_desc_t nd;
             memcpy(&nd, buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t), sizeof(nd));
-            const esp_app_desc_t *cur = esp_app_get_description();
             if (ih->magic != ESP_IMAGE_HEADER_MAGIC || nd.magic_word != ESP_APP_DESC_MAGIC_WORD)
-                return ota_fail(req, 0, buf, "Geen ESP-IDF-firmware (neem build/<project>.bin)");
+                return ota_fail(req, 0, buf, remaining, "Geen ESP-IDF-firmware (neem build/<project>.bin)");
             if (ih->chip_id != CONFIG_IDF_FIRMWARE_CHIP_ID)
-                return ota_fail(req, 0, buf, "Firmware is voor een andere chip");
-            if (strncmp(nd.project_name, cur->project_name, sizeof(nd.project_name)) != 0)
-                return ota_fail(req, 0, buf, "Firmware is van een ander project");
+                return ota_fail(req, 0, buf, remaining, "Firmware is voor een andere chip");
+            nd.project_name[sizeof(nd.project_name) - 1] = '\0';
+            if (!ota_project_ok(nd.project_name))
+                return ota_fail(req, 0, buf, remaining, "Firmware is van een ander project");
             ESP_LOGI(TAG, "Nieuwe firmware: %.32s versie %.32s, gebouwd %.16s %.16s", nd.project_name, nd.version,
                      nd.date, nd.time);
             esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
             if (err != ESP_OK) {
                 h = 0;
-                return ota_fail(req, 0, buf, "Starten van de update mislukt");
+                return ota_fail(req, 0, buf, remaining, "Starten van de update mislukt");
             }
         }
-        if (esp_ota_write(h, buf, fill) != ESP_OK) return ota_fail(req, h, buf, "Schrijven naar flash mislukt");
+        if (esp_ota_write(h, buf, fill) != ESP_OK) return ota_fail(req, h, buf, remaining, "Schrijven naar flash mislukt");
         written += fill;
         fill = 0;
         int pct = (int)(written * 100 / req->content_len);
@@ -343,9 +369,9 @@ static esp_err_t ota_post(httpd_req_t *req)
     free(buf);
     esp_err_t err = esp_ota_end(h);
     if (err != ESP_OK)
-        return ota_fail(req, 0, NULL, err == ESP_ERR_OTA_VALIDATE_FAILED ? "Firmware beschadigd (controle mislukt)"
+        return ota_fail(req, 0, NULL, 0, err == ESP_ERR_OTA_VALIDATE_FAILED ? "Firmware beschadigd (controle mislukt)"
                                                                        : "Afronden mislukt");
-    if (esp_ota_set_boot_partition(part) != ESP_OK) return ota_fail(req, 0, NULL, "Opstartpartitie instellen mislukt");
+    if (esp_ota_set_boot_partition(part) != ESP_OK) return ota_fail(req, 0, NULL, 0, "Opstartpartitie instellen mislukt");
     ESP_LOGW(TAG, "Update geslaagd (%u bytes), herstarten naar %s", (unsigned)written, part->label);
     httpd_resp_sendstr(req, "OK");
     webui_restart_later(1500);

@@ -23,6 +23,9 @@ typedef struct {
     // Optional: runs a status-page button (webui_button). Writes a short reply into msg;
     // returns false when the action failed or is not possible now.
     bool (*action)(const char *name, char *msg, size_t len);
+    // Optional: NULL-terminated list of other project names whose firmware may be uploaded too
+    // (besides this project's own name). For renaming a project without a USB flash.
+    const char *const *ota_projects;
 } webui_cfg_t;
 
 // Call early in app_main, after nvs_flash_init(): starts the probation timer for a new image.
