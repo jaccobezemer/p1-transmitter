@@ -95,25 +95,33 @@ menu "P1-zender"
         default 5005
 
     config P1Z_UART_NUM
-        int "UART-nummer (ESP32-S2 heeft alleen UART0 en UART1)"
-        range 1 1
+        int "UART-nummer (UART1 of UART2; UART0 is de ROM-console op GPIO43/44)"
+        range 1 2
         default 1
 
     config P1Z_RX_GPIO
-        int "RX GPIO (P1 Data, pin 5)"
+        int "RX GPIO (P1 Data, pin 5; XIAO D0 = GPIO1)"
+        range 0 48
         default 1
         help
-            S2 mini: niet gebruiken: GPIO0 (knop), GPIO15 (led), GPIO19/20 (USB), GPIO45/46 (strapping).
+            XIAO ESP32S3, niet gebruiken: GPIO0 (BOOT-knop), GPIO3/45/46 (strapping),
+            GPIO19/20 (USB), GPIO21 (gebruikersled op de XIAO). Op de print bezet: GPIO6 (knop),
+            GPIO43 (led), GPIO7/8/9/44 (CC1101). Vrij: GPIO2/4/5 (D1/D3/D4).
 
     config P1Z_LED_GPIO
-        int "Status-led GPIO (S2 mini: 15, -1 = geen)"
-        range -1 46
-        default 15
+        int "Status-led GPIO (print: D6 = GPIO43, -1 = geen)"
+        range -1 48
+        default 43
+        help
+            GPIO43 is ook UART0-TX: tijdens het opstarten (ROM-bootloader) knippert de led even.
+            Zonder print kan de gele led op de XIAO zelf: GPIO21 (actief laag, dus omgekeerd).
 
     config P1Z_BUTTON_GPIO
-        int "Knop GPIO (kort = testmodus, 2-5 s = onderhouds-AP, 5 s = WiFi wissen; S2 mini: 0)"
-        range -1 46
-        default 0
+        int "Knop GPIO (kort = testmodus, 2-5 s = onderhouds-AP, 5 s = WiFi wissen; print: D5 = GPIO6)"
+        range -1 48
+        default 6
+        help
+            Knop naar GND, interne pull-up. Zonder print: 0 (de BOOT-knop van de XIAO).
 
     config P1Z_INVERT_RX
         bool "RX in de UART inverteren"

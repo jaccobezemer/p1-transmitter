@@ -7,7 +7,7 @@ P1-meterbrug bij de omvormer en later bijvoorbeeld de zonneboiler-controller. Je
 IP-adressen in te stellen.
 
 ```
-slimme meter --P1 (RJ12)--> P1-zender (S2 mini) --CC1101 434 MHz (aan/uit)----------> p1-meterbrug
+slimme meter --P1 (RJ12)--> P1-zender (XIAO S3) --CC1101 434 MHz (aan/uit)----------> p1-meterbrug
                                                 --WiFi: UDP via mDNS óf ESP-NOW------> p1-meterbrug
                                                                                  (UDP: ook zonneboiler e.d.)
 ```
@@ -103,10 +103,24 @@ Dit is een volledige herbouw; de bestaande `sdkconfig` is al bijgewerkt.
 
 ## Hardware
 
-- Wemos/LOLIN **S2 mini** (ESP32-S2FN4R2, 4 MB flash, USB-C). De pinnen op de print zijn
-  GPIO-nummers.
-- P1-data op **GPIO1**, led op GPIO15 (op de print), knop "0" op GPIO0 (op de print).
-- Niet gebruiken: GPIO0 (knop), GPIO15 (led), GPIO19/20 (USB), GPIO45/46 (strapping).
+- Seeed **XIAO ESP32S3** (ESP32-S3, 8 MB flash, USB-C) op de eigen print: schema en print (KiCad)
+  staan in [`hardware/`](hardware/README.md). Voeding altijd via de USB-C van de XIAO.
+
+| XIAO | GPIO | Functie | Instelling |
+|---|---|---|---|
+| D0 | 1 | P1-data (RX), via BS170 | menuconfig `P1Z_RX_GPIO` |
+| D5 | 6 | knop naar GND (interne pull-up) | menuconfig `P1Z_BUTTON_GPIO` |
+| D6 | 43 | status-led (actief hoog) | menuconfig `P1Z_LED_GPIO` |
+| D7 | 44 | CC1101 CSN | `radio_config.h` |
+| D8 | 7 | CC1101 MOSI | `radio_config.h` |
+| D9 | 8 | CC1101 SCK | `radio_config.h` |
+| D10 | 9 | CC1101 MISO | `radio_config.h` |
+| D1, D3, D4 | 2, 4, 5 | vrij | |
+
+- Niet gebruiken: GPIO0 (BOOT-knop), GPIO3/45/46 (strapping), GPIO19/20 (USB), GPIO21 (led op de
+  XIAO). D2 = GPIO3 is wel vrij op de print, maar is een strapping-pin.
+- GPIO43/44 zijn UART0 (ROM-bootloader): de led knippert even tijdens het opstarten. De firmware
+  heeft geen console, dus daarna zijn ze vrij.
 
 ## CC1101-radio (primair)
 
@@ -115,18 +129,20 @@ Na elk geldig telegram (elke seconde) stuurt de zender een pakket met de P1-waar
 P1-meterbrug gebruikt alleen deze waarden. De radio werkt zonder WiFi, dus ook in setup-modus. Daarnaast gaat het volledige
 telegram nog via UDP naar de ontvangers die via mDNS gevonden worden (reserve en andere ontvangers).
 
-Module: E07-M1101D-SMA (CC1101, 433 MHz), bedrading van het oude KaKu-bordje:
+Module: E07-M1101D-SMA (CC1101, 433 MHz) op de print:
 
-| CC1101 (E07) | S2 mini | `radio_config.h` |
-|--------------|---------|------------------|
-| 1 GND        | GND     |                  |
-| 2 VCC        | 3V3     |                  |
-| 3 GDO0       | GPIO13  | niet gebruikt (zender pollt) |
-| 4 CSN        | GPIO33  | `RADIO_CSN_GPIO`  |
-| 5 SCK        | GPIO34  | `RADIO_SCK_GPIO`  |
-| 6 MOSI       | GPIO36  | `RADIO_MOSI_GPIO` |
-| 7 MISO       | GPIO35  | `RADIO_MISO_GPIO` |
-| 8 GDO2       | GPIO12  | niet gebruikt     |
+| CC1101 (E07) | XIAO ESP32S3 | `radio_config.h` |
+|--------------|--------------|------------------|
+| 1 GND        | GND          |                  |
+| 2 VCC        | 3V3          |                  |
+| 3 GDO0       | –            | niet aangesloten (zender pollt) |
+| 4 CSN        | D7 = GPIO44  | `RADIO_CSN_GPIO`  |
+| 5 SCK        | D9 = GPIO8   | `RADIO_SCK_GPIO`  |
+| 6 MOSI       | D8 = GPIO7   | `RADIO_MOSI_GPIO` |
+| 7 MISO       | D10 = GPIO9  | `RADIO_MISO_GPIO` |
+| 8 GDO2       | –            | niet aangesloten  |
+
+SPI loopt via de GPIO-matrix; de volgorde wijkt daarom af van de XIAO-opdruk (daar D8 = SCK).
 
 Instellingen (in `main/radio_config.h`, **in beide projecten gelijk houden**):
 
@@ -173,10 +189,10 @@ P1-meterbrug en SessyPilot).
 3. Vul SSID en wachtwoord in. De zender herstart en verbindt.
 
 Ander netwerk: **houd knop "0" 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
-de zender start opnieuw in setup-modus. Let op: knop "0" ingedrukt houden *tijdens* het
-aanzetten of een reset zet de S2 in downloadmodus; dat is iets anders.
+de zender start opnieuw in setup-modus. Knop "0" is de knop op de print (GPIO6), niet de
+BOOT-knop van de XIAO; die zet de chip bij het aanzetten in downloadmodus.
 
-## Status-led (GPIO15)
+## Status-led (GPIO43)
 
 | Led | Betekenis |
 |---|---|
@@ -206,30 +222,30 @@ Controleer met een multimeter: bij DSMR 5 staat er 5 V tussen pin 1 en pin 6.
 
 | P1-pin | Functie            | Aansluiten op                                          |
 |--------|--------------------|--------------------------------------------------------|
-| 1      | +5 V (max. 250 mA) | VBUS-pin S2 mini (zie voeding), P1-pin 2 en pull-up R1 |
-| 2      | Data Request       | aan +5 V: de meter zendt dan elke seconde              |
-| 3      | Data GND           | GND (S2 mini) en source BS170                          |
+| 1      | +5 V (max. 250 mA) | n.c. (de XIAO wordt via USB-C gevoed)                  |
+| 2      | Data Request       | 5V-pin XIAO: de meter zendt dan elke seconde           |
+| 3      | Data GND           | GND (XIAO) en source BS170                             |
 | 4      | n.c.               |                                                        |
-| 5      | Data (open collector)              | gate BS170 + R1 naar +5 V              |
-| 6      | Power GND          | alleen bij voeding uit pin 1 (niet als datamassa)      |
+| 5      | Data (open collector)              | gate BS170 + R1 naar 5V-pin XIAO       |
+| 6      | Power GND          | n.c.                                                   |
 
 ### Niveauomzetter met BS170
 
 ```
- +5 V (P1-pin 1 / VBUS)                 3V3 (S2 mini)
+ 5V-pin XIAO (USB)                      3V3 (XIAO)
       |                                      |
      [R1] 1 kΩ                              [R2] 10 kΩ
       |                                      |
 P1-pin 5 ----+---- G   BS170   D ------------+------ GPIO1
                         S
                         |
-                       GND (P1-pin 3, S2 mini GND)
+                       GND (P1-pin 3, XIAO GND)
 ```
 
 - De BS170 maakt van het 5 V-signaal van de meter een 0/3,3 V-signaal voor GPIO1.
   **"RX inverteren" moet uit** (webpagina, Instellingen › P1-poort; ook de standaardwaarde).
   Getest met een P1-splitter, R1 1 kΩ en R2 10 kΩ.
-- Gebruik **Data GND (pin 3)** als massa voor de BS170 en de S2 mini, niet Power GND (pin 6).
+- Gebruik **Data GND (pin 3)** als massa voor de BS170 en de XIAO, niet Power GND (pin 6).
 - Pinvolgorde BS170 (TO-92, platte kant naar je toe, pootjes omlaag): **D – G – S**. Controleer
   dit in de datasheet van jouw exemplaar.
 - R1 trekt de open-collector-uitgang van de meter op; de meter levert zelf geen spanning op deze
@@ -238,30 +254,29 @@ P1-pin 5 ----+---- G   BS170   D ------------+------ GPIO1
 - Data Request (pin 2) moet minimaal 4 V zijn. Sluit hem dus aan op 5 V, niet op een GPIO.
 - Zonder transistor kan het ook: P1-pin 5 direct op GPIO1 met een pull-up van 1-2,2 kΩ naar
   **3V3** (nooit 5 V op een GPIO).
-- **Voeding:** de P1-poort van een DSMR 5-meter levert maximaal 250 mA. Een ESP32-S2 trekt bij het
-  zenden over wifi korte pieken die daarboven kunnen komen. Doe daarom een van beide:
-  - voeden via USB-C met een aparte adapter (de P1-pin 1 dan alleen voor Data Request gebruiken), of
-  - voeden uit P1-pin 1 met een elco van 470-1000 µF op 5 V, en "WiFi-energiebesparing" aanzetten
-    op de webpagina (dat kost tot ~100 ms extra vertraging).
-- DSMR 4-meters hebben geen +5 V op pin 1. Voed de ESP dan via USB en verbind Data Request en R1
-  met de VBUS-pin van de S2 mini. Alleen P1-pin 2, 3 en 5 zijn dan bedraad.
+- **Voeding:** altijd via de USB-C van de XIAO, met een eigen adapter. De P1-poort levert maximaal
+  250 mA en een ESP32 trekt bij het zenden over WiFi pieken daarboven; P1-pin 1 en 6 zijn daarom
+  niet aangesloten. Zo werkt het ook met DSMR 4-meters (geen +5 V op pin 1). Alleen P1-pin 2, 3
+  en 5 zijn bedraad.
 
 ## Bouwen (ESP-IDF v5.3 of nieuwer)
 
 ```
-idf.py set-target esp32s2
+idf.py set-target esp32s3
 idf.py menuconfig        # optioneel: "P1-zender": GPIO's en de standaardwaarden
 idf.py build flash
 python tools/netlog.py   # logs
 ```
 
-De S2 mini heeft alleen native USB. De firmware heeft **geen console** (`CONFIG_ESP_CONSOLE_NONE`):
-de ROM-USB-CDC-console liet de chip vastlopen (watchdog, panic) als er geen pc meelas. Logs lees
-je via het netwerk, crashes via de coredump (zie hieronder). Gevolg: de S2 heeft tijdens normaal
-draaien geen COM-poort en `idf.py monitor` werkt niet.
-- **Flashen**: houd knop "0" ingedrukt, druk kort op "RST" en laat "0" los. De S2 staat dan in
-  downloadmodus (COM4). Na het flashen op "RST" drukken. Daarna kan een nieuwe versie ook via de
-  webpagina (zie "Webpagina"), zonder USB en zonder knoppen.
+De firmware heeft **geen console** (`CONFIG_ESP_CONSOLE_NONE`): UART0 (GPIO43/44) is op de print
+led en CC1101-CSN. Logs lees je via het netwerk, crashes via de coredump (zie hieronder);
+`idf.py monitor` toont na het opstarten niets.
+- **Flashen**: via de USB-C van de XIAO (USB-Serial-JTAG, de esptool reset hem zelf). Lukt dat
+  niet, houd dan de BOOT-knop van de XIAO ingedrukt, druk kort op RESET en laat BOOT los. Daarna
+  kan een nieuwe versie ook via de webpagina (zie "Webpagina").
+- **Overstap van de S2 mini**: een S2-firmware kan geen S3-image via OTA laden (de chip-controle
+  weigert hem). De XIAO dus de eerste keer via USB flashen. `idf.py set-target esp32s3` maakt een
+  nieuwe `sdkconfig` uit `sdkconfig.defaults`: eigen menuconfig-keuzes moet je opnieuw instellen.
 
 ## Logs via het netwerk (TCP-poort 23)
 
@@ -289,6 +304,15 @@ gecrasht is, anders `--elf pad`). De volledige dump uitlezen kan via USB in down
 ```
 idf.py -p COM4 coredump-info
 ```
+
+### Hang-bescherming
+
+- De P1-taak meldt zich bij de task-watchdog. Loopt hij 15 s vast, dan volgt een crash met
+  coredump en een herstart (`CONFIG_ESP_TASK_WDT_PANIC`), in plaats van een stille hang.
+- Komt er 2 minuten geen P1-telegram binnen terwijl de meter eerder wel zond, of is er 10 minuten
+  geen WiFi-verbinding, dan herstart de zender zichzelf. De reden staat in de log
+  ("Herstart wegens hang-bescherming").
+- Gebruik bij een hang niet de RST-knop of de voeding: daarmee is de log van vóór de hang weg.
 
 ## Ontvangers vinden (mDNS)
 

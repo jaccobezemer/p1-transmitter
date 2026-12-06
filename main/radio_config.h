@@ -5,12 +5,13 @@
 // Frequency, address and sync word MUST be identical in p1-meterbrug/main/radio_config.h.
 #pragma once
 
-// LOLIN S2 mini, wiring of the old KaKu board (E07-M1101D-SMA)
-#define RADIO_SCK_GPIO      34
-#define RADIO_MOSI_GPIO     36
-#define RADIO_MISO_GPIO     35
-#define RADIO_CSN_GPIO      33
-#define RADIO_GDO0_GPIO     -1      // sender polls; GDO0 (GPIO13) is not used
+// Seeed XIAO ESP32S3, P1-zender board (hardware/, E07-M1101D-SMA). SPI goes through the GPIO
+// matrix, so the order differs from the XIAO silkscreen (there D8 = SCK): straight tracks.
+#define RADIO_SCK_GPIO      8       // D9
+#define RADIO_MOSI_GPIO     7       // D8
+#define RADIO_MISO_GPIO     9       // D10
+#define RADIO_CSN_GPIO      44      // D7
+#define RADIO_GDO0_GPIO     -1      // sender polls; GDO0/GDO2 are not connected on the board
 
 // 434.420 MHz: inside the 433.05-434.79 MHz SRD band (10 mW, <=10 % duty cycle; we use ~1 %),
 // away from KaKu / weather stations on 433.92 MHz.

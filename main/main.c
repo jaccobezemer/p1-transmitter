@@ -19,6 +19,7 @@
 #include "esp_now.h"
 #include "esp_netif.h"
 #include "esp_system.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -539,7 +540,11 @@ static void p1_task(void *arg)
     static p1_framer_t f;
     p1_framer_init(&f);
     uint8_t chunk[256];
+    // Hang protection: this loop passes every 20 ms. If it gets stuck (also in process_telegram:
+    // radio, UDP, ESP-NOW), the task watchdog panics: coredump in flash and a restart.
+    ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
     for (;;) {
+        esp_task_wdt_reset();
         int n = uart_read_bytes(port, chunk, sizeof(chunk), pdMS_TO_TICKS(20));
         for (int i = 0; i < n; i++) {
             if (!p1_framer_feed(&f, (char)chunk[i], with_crc)) continue;
@@ -552,7 +557,7 @@ static void p1_task(void *arg)
 }
 
 // ------------------------------------------------------------------ led + button
-// Led (S2 mini: GPIO15, active high):
+// Led (XIAO board: D6 = GPIO43, active high):
 //   setup mode (P1-Setup AP)       fast blink (5x per s)
 //   no WiFi connection             slow blink (1x per s)
 //   WiFi ok, no receiver found     short flash every 2 s (UDP: none via mDNS; ESP-NOW: not started)
@@ -560,7 +565,7 @@ static void p1_task(void *arg)
 //   button held 2..5 s             off (release now for the maintenance AP)
 //   maintenance AP switched on     5 fast flashes (confirmation), then the normal pattern
 //   maintenance AP switched off    1 long flash (1 s)
-// Button (S2 mini: GPIO0, active low):
+// Button (XIAO board: D5 = GPIO6, to GND, internal pull-up, active low):
 //   short press (< 2 s)          test mode (fake P1 data) on/off
 //   held 2..5 s, then released   maintenance AP on/off (only with ESP-NOW without WiFi connection)
 //   held 5 s                     forget WiFi credentials and restart
@@ -661,12 +666,35 @@ static void led_task(void *arg)
     }
 }
 
+// Hang protection for what the task watchdog does not see (a task waiting forever, WiFi that never
+// comes back): restart after a long silence. The network log survives the restart (RTC RAM).
+#define SILENCE_RESTART_MS  (2 * 60 * 1000)    // no telegram while the meter did send before
+#define NOWIFI_RESTART_MS   (10 * 60 * 1000)   // station mode without IP address
+
+static void restart_because(const char *why)
+{
+    ESP_LOGE(TAG, "Herstart wegens hang-bescherming: %s", why);
+    vTaskDelay(pdMS_TO_TICKS(500));   // let the network log go out
+    esp_restart();
+}
+
 static void status_task(void *arg)
 {
     (void)arg;
+    int64_t noip_since = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10000));
-        int64_t age = s_stats.last_us ? (esp_timer_get_time() - s_stats.last_us) / 1000 : -1;
+        int64_t now = esp_timer_get_time();
+        int64_t age = s_stats.last_us ? (now - s_stats.last_us) / 1000 : -1;
+        if (s_real_seen && !s_fake_on && age > SILENCE_RESTART_MS)
+            restart_because("al 2 minuten geen P1-telegram");
+        if (!s_setup_mode && !set_standalone() && !s_have_ip) {
+            if (noip_since == 0) noip_since = now;
+            else if ((now - noip_since) / 1000 > NOWIFI_RESTART_MS)
+                restart_because("al 10 minuten geen WiFi-verbinding");
+        } else {
+            noip_since = 0;
+        }
         if (s_fake_on) ESP_LOGW(TAG, "TESTMODUS: nep-P1-data (korte druk op knop 0 of webpagina = uit)");
         char wifi[96];
         if (g_set.link == LINK_UDP)

@@ -1,4 +1,4 @@
-# S2 mini, 4 MB flash.
+# Indeling uit de S2 mini-tijd (4 MB); past ook in de 8 MB van de XIAO ESP32S3 (rest blijft vrij).
 # nvs/phy_init staan op dezelfde plek als in de oude single-app-tabel: de WiFi-gegevens blijven bewaard.
 # Twee app-partities (ota_0/ota_1) voor firmware-updates via WiFi (webpagina); coredump bewaart een crash.
 # Name,    Type, SubType,  Offset,   Size
