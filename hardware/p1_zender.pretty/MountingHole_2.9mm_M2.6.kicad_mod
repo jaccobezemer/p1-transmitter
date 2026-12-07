@@ -1,0 +1,107 @@
+(footprint "MountingHole_2.9mm_M2.6"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Mounting hole M2.6 (head 4.0 mm): hole 2.9 mm, no copper, copper keep-out 4.6 mm")
+	(tags "mounting hole M2.6")
+	(property "Reference" "REF**"
+		(at 0 -3 0)
+		(layer "F.SilkS")
+		(uuid "cfa96d1f-c767-4e03-969e-c43350982220")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "MountingHole_2.9mm_M2.6"
+		(at 0 3 0)
+		(layer "F.Fab")
+		(uuid "a946f4da-b229-470d-ab18-9eba6d280426")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "aa4ee639-0726-4e27-80d7-f4f0347c4530")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "404f5494-c4b2-44b9-be66-34d2558c1a3e")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center 0 0)
+		(end 2 0)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(fill no)
+		(layer "Cmts.User")
+		(uuid "ed546fbf-f17c-4d50-8e2a-d7cae9623414")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 2.3 0)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "B.CrtYd")
+		(uuid "d4543cac-386f-4d66-9f48-1fe08483ea88")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 2.3 0)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "4aa5eb71-31c6-45a6-8d6b-96a5c826fc8b")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 2 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "208d9ace-e461-4f68-8e42-408583a8a2b0")
+	)
+	(pad "" np_thru_hole circle
+		(at 0 0)
+		(size 2.9 2.9)
+		(drill 2.9)
+		(layers "*.Cu" "*.Mask")
+		(clearance 0.85)
+		(uuid "6161ff86-a410-46cb-973f-e9d3858af8b6")
+	)
+	(embedded_fonts no)
+)

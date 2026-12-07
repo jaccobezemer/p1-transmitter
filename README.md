@@ -108,7 +108,7 @@ Dit is een volledige herbouw; de bestaande `sdkconfig` is al bijgewerkt.
 
 | XIAO | GPIO | Functie | Instelling |
 |---|---|---|---|
-| D0 | 1 | P1-data (RX), via BS170 | menuconfig `P1Z_RX_GPIO` |
+| D0 | 1 | P1-data (RX), via BSS138 | menuconfig `P1Z_RX_GPIO` |
 | D5 | 6 | knop naar GND (interne pull-up) | menuconfig `P1Z_BUTTON_GPIO` |
 | D6 | 43 | status-led (actief hoog) | menuconfig `P1Z_LED_GPIO` |
 | D7 | 44 | CC1101 CSN | `radio_config.h` |
@@ -207,9 +207,9 @@ BOOT-knop van de XIAO; die zet de chip bij het aanzetten in downloadmodus.
 ## Werking
 
 - UART op 115200 8N1 (DSMR 4/5), of 9600 7E1 voor oude DSMR 2/3-meters (webpagina).
-- Het P1-datasignaal is open-collector, 5 V. Een BS170 tussen meter en GPIO1 zet het om naar
+- Het P1-datasignaal is open-collector, 5 V. Een BSS138 tussen meter en GPIO1 zet het om naar
   3,3 V (zie Aansluiting P1). De polariteit regelt de UART zelf (`uart_set_line_inverse`,
-  instelling "RX inverteren"); met de BS170 moet die **uit**.
+  instelling "RX inverteren"); met de BSS138 moet die **uit**.
 - Alleen telegrammen met een geldige CRC worden doorgestuurd. Fouten worden geteld.
 - Achter de `!CRC` wordt `\r\n` toegevoegd. De P1-meterbrug accepteert dit formaat.
 - Elke 10 s een status-regel in de netwerklog: netto vermogen, aantal telegrammen, CRC-fouten
@@ -224,33 +224,35 @@ Controleer met een multimeter: bij DSMR 5 staat er 5 V tussen pin 1 en pin 6.
 |--------|--------------------|--------------------------------------------------------|
 | 1      | +5 V (max. 250 mA) | n.c. (de XIAO wordt via USB-C gevoed)                  |
 | 2      | Data Request       | 5V-pin XIAO: de meter zendt dan elke seconde           |
-| 3      | Data GND           | GND (XIAO) en source BS170                             |
+| 3      | Data GND           | GND (XIAO) en source BSS138                            |
 | 4      | n.c.               |                                                        |
-| 5      | Data (open collector)              | gate BS170 + R1 naar 5V-pin XIAO       |
+| 5      | Data (open collector)              | gate BSS138 + R1 naar 5V-pin XIAO      |
 | 6      | Power GND          | n.c.                                                   |
 
-### Niveauomzetter met BS170
+### Niveauomzetter met BSS138
 
 ```
  5V-pin XIAO (USB)                      3V3 (XIAO)
       |                                      |
      [R1] 1 kΩ                              [R2] 10 kΩ
       |                                      |
-P1-pin 5 ----+---- G   BS170   D ------------+------ GPIO1
+P1-pin 5 ----+---- G  BSS138   D ------------+------ GPIO1
                         S
                         |
                        GND (P1-pin 3, XIAO GND)
 ```
 
-- De BS170 maakt van het 5 V-signaal van de meter een 0/3,3 V-signaal voor GPIO1.
+- De BSS138 (N-MOSFET, SOT-23, 50 V, drempel 0,8–1,5 V) maakt van het 5 V-signaal van de meter
+  een 0/3,3 V-signaal voor GPIO1.
   **"RX inverteren" moet uit** (webpagina, Instellingen › P1-poort; ook de standaardwaarde).
-  Getest met een P1-splitter, R1 1 kΩ en R2 10 kΩ.
-- Gebruik **Data GND (pin 3)** als massa voor de BS170 en de XIAO, niet Power GND (pin 6).
-- Pinvolgorde BS170 (TO-92, platte kant naar je toe, pootjes omlaag): **D – G – S**. Controleer
-  dit in de datasheet van jouw exemplaar.
+  De schakeling is getest met een BS170 (TO-92), een P1-splitter, R1 1 kΩ en R2 10 kΩ. De BSS138
+  is ook een N-MOSFET en werkt hier hetzelfde; op de print zijn R1 en R2 0805 en Q1 SOT-23.
+- Gebruik **Data GND (pin 3)** als massa voor de BSS138 en de XIAO, niet Power GND (pin 6).
+- Pinnen BSS138 (SOT-23): 1 = G, 2 = S, 3 = D (de losse pin aan de andere kant is de drain).
+  Losse bedrading met een BS170 (TO-92) kan ook: platte kant naar je toe, pootjes omlaag, D – G – S.
 - R1 trekt de open-collector-uitgang van de meter op; de meter levert zelf geen spanning op deze
   lijn. Gebruik 1 kΩ (waarde uit de DSMR-norm): R1 moet bij elk bit de kabel, een eventuele
-  splitter en de gate van de BS170 opladen.
+  splitter en de gate van de BSS138 opladen.
 - Data Request (pin 2) moet minimaal 4 V zijn. Sluit hem dus aan op 5 V, niet op een GPIO.
 - Zonder transistor kan het ook: P1-pin 5 direct op GPIO1 met een pull-up van 1-2,2 kΩ naar
   **3V3** (nooit 5 V op een GPIO).

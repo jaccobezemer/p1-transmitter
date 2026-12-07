@@ -4,14 +4,17 @@ Open `p1_zender.kicad_pro` in KiCad 10. De eigen symbolen (XIAO ESP32S3, E07-M11
 footprints staan in `p1_zender.kicad_sym` en `p1_zender.pretty`; de bibliotheektabellen in deze map
 verwijzen daar al naar.
 
-- Print 59 × 31,5 mm, 2 lagen, alles through-hole, GND-vlak op beide lagen.
-- Drie bevestigingsgaten M3 (3,2 mm), 3,5 mm uit de hoeken: linksonder, rechtsboven en rechtsonder
-  (52 × 24,5 mm hart-op-hart). Linksboven past er geen: daar zit de RJ12-bus; de bovenrand
-  is bezet door de USB-C van de XIAO en de header van de CC1101. Daarom is de print rechts
-  breder gemaakt.
+- Print 57,5 × 31,5 mm, 2 lagen, GND-vlak op beide lagen. R1–R3 en D2 zijn 0805, Q1 is SOT-23, alles aan de bovenkant;
+  de rest is through-hole.
+- Vier bevestigingsgaten voor M2,6 (gat 2,9 mm, kop 4,0 mm), 3 mm uit de hoeken: 51,5 × 25,5 mm
+  hart-op-hart. Rond elk gat blijft het koper 2,3 mm van het midden, zodat de schroefkop niets raakt.
+- De RJ12-bus zit in het midden van de linkerrand; R1 staat erboven, Q1 eronder en R2 tussen het
+  gat linksonder en de bus, vóór Q1.
 - DRC: 0 fouten, 0 onverbonden, schema en print gelijk (KiCad 10.0.8).
 - Gerbers v1: `gerber/` en ingepakt in `p1_zender_gerbers_v1.zip` (koper, soldeermasker en opdruk
-  van beide zijden, printrand, boorbestanden PTH en NPTH apart). Upload de zip bij de printfabrikant.
+  van beide zijden, printrand, boorbestanden PTH en NPTH apart). Geen pastalaag: de vijf SMD-onderdelen
+  soldeer je met de hand, een stencil is niet nodig.
+  Upload de zip bij de printfabrikant.
 
 ## Onderdelen
 
@@ -20,13 +23,13 @@ verwijzen daar al naar.
 | U1 | Seeed XIAO ESP32S3 | op pin-headers in een 2×7 bus-header |
 | U2 | Ebyte E07-M1101D-SMA | CC1101 433 MHz, in een 2×4 bus-header; ligt boven R3 en de sporen |
 | J1 | RJ12 6P6C printbus (AliExpress 1005012101397189), eigen footprint `RJ12_6P6C_P1` (nagemeten) | P1-poort, opening aan de linkerrand |
-| Q1 | BS170 (TO-92) | niveauomzetter P1-data, zoals in de hoofd-README |
-| R1 | 1 kΩ | pull-up P1-data naar 5 V |
-| R2 | 10 kΩ | pull-up GPIO1 naar 3V3 |
-| R3 | 330 Ω, staand | led |
-| D2 | led 3 mm | status-led |
+| Q1 | BSS138 (SOT-23) | niveauomzetter P1-data; zelfde schakeling als met de BS170 in de hoofd-README |
+| R1 | 1 kΩ, 0805 | pull-up P1-data naar 5 V |
+| R2 | 10 kΩ, 0805 | pull-up GPIO1 naar 3V3 |
+| R3 | 330 Ω, 0805 | led |
+| D2 | led 0805 | status-led |
 | SW1 | drukknop 6 × 6 mm | knop "0" (testmodus / onderhouds-AP / WiFi wissen) |
-| H1–H3 | M3-gat 3,2 mm | geen koper |
+| H1–H4 | gat 2,9 mm voor M2,6 | geen koper |
 
 ## Voeding
 
@@ -37,7 +40,7 @@ P1-pin 1 (+5 V van de meter) en pin 6 (power-GND) zijn niet aangesloten; pin 3 (
 
 | XIAO | GPIO | Functie |
 |---|---|---|
-| D0 | 1 | P1-data (RX), via BS170: "RX inverteren" **uit** |
+| D0 | 1 | P1-data (RX), via BSS138: "RX inverteren" **uit** |
 | D1–D4 | 2–5 | vrij |
 | D5 | 6 | knop (naar GND, interne pull-up) |
 | D6 | 43 | status-led (actief hoog) |
@@ -53,13 +56,14 @@ P1-pin 1 (+5 V van de meter) en pin 6 (power-GND) zijn niet aangesloten; pin 3 (
 
 ## RJ12-bus
 
-Eigen footprint `RJ12_6P6C_P1`, naar de gemeten bus:
+Eigen footprint `RJ12_6P6C_P1`. De pads en pengaten komen uit de RJ12-footprint van het
+EasyEDA-project Smart-DSMR-Splitter, de behuizing is nagemeten:
 
-- behuizing 12,8 mm diep × 12 mm breed, opening aan de linkerrand van de print;
-- signaalpinnen zoals de Amphenol 54601 (klopt met de achterkant van de bus): 2 rijen, 2,54 mm
-  tussen de rijen, 1,27 mm verspringing, gat 0,76 mm;
-- 2 plastic pennen van 2 mm: gaten van 2,1 mm (zonder koper, 0,1 mm speling), midden op de zijwanden (14 mm buitenmaat
-  over de pennen, dus 12 mm hart-op-hart), 5,8 mm achter de voorkant.
+- signaalpinnen: steek 1,113 mm, rijen 2,226 mm uit elkaar, gat 0,76 mm; pin 1, 3 en 5 in de
+  achterste rij, pin 2, 4 en 6 in de voorste rij;
+- 2 plastic pennen van 2 mm: gaten van 2,1 mm (zonder koper, 0,1 mm speling), 11,9 mm
+  hart-op-hart, 4,77 mm vóór de achterste pinrij;
+- behuizing 12,8 mm diep × 12 mm breed, opening aan de linkerrand van de print.
 
 ## Montage
 
