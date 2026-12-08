@@ -272,6 +272,29 @@ static esp_err_t action_post(httpd_req_t *req)
     return httpd_resp_sendstr(req, msg);
 }
 
+// POST /api/live {"k":"<key>","v":<number>,"store":0|1}: a CFG_F_LIVE setting, applied at once.
+// The page sends store 0 while a slider moves and store 1 when it is released (saves NVS wear).
+static esp_err_t live_post(httpd_req_t *req)
+{
+    cJSON *j = read_json(req);
+    const cJSON *k = j ? cJSON_GetObjectItem(j, "k") : NULL;
+    const cJSON *v = j ? cJSON_GetObjectItem(j, "v") : NULL;
+    const cJSON *st = j ? cJSON_GetObjectItem(j, "store") : NULL;
+    char msg[128] = "Ongeldige gegevens";
+    bool ok = false;
+    if (!s_cfg.live) {
+        snprintf(msg, sizeof(msg), "Direct toepassen niet beschikbaar");
+    } else if (cJSON_IsString(k) && cJSON_IsNumber(v) && v->valuedouble >= -2147483648.0 &&
+               v->valuedouble <= 2147483647.0 && v->valuedouble == (double)(int32_t)v->valuedouble) {
+        bool store = cJSON_IsTrue(st) || (cJSON_IsNumber(st) && st->valueint != 0);
+        ok = cfg_set_live(s_cfg.cfg, k->valuestring, (int32_t)v->valuedouble, store, msg, sizeof(msg));
+        if (ok) s_cfg.live(cfg_find(s_cfg.cfg, k->valuestring));
+    }
+    cJSON_Delete(j);
+    if (!ok) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, msg);
+    return httpd_resp_sendstr(req, msg);
+}
+
 static esp_err_t restart_post(httpd_req_t *req)
 {
     httpd_resp_sendstr(req, "Herstarten...");
@@ -416,6 +439,7 @@ esp_err_t webui_start(const webui_cfg_t *c)
         {.uri = "/api/settings/reset", .method = HTTP_POST, .handler = settings_reset_post},
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = wifi_post},
         {.uri = "/api/action", .method = HTTP_POST, .handler = action_post},
+        {.uri = "/api/live", .method = HTTP_POST, .handler = live_post},
         {.uri = "/api/restart", .method = HTTP_POST, .handler = restart_post},
         {.uri = "/update", .method = HTTP_POST, .handler = ota_post},
     };

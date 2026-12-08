@@ -19,6 +19,8 @@ typedef enum {
 
 #define CFG_F_HOSTNAME 0x01   // CFG_STR: only a-z, A-Z, 0-9 and '-', not empty
 #define CFG_F_NONEMPTY 0x02   // CFG_STR: not empty
+#define CFG_F_SLIDER   0x04   // CFG_INT: slider on the web page instead of a number field
+#define CFG_F_LIVE     0x08   // applied at once, without a restart (webui_cfg_t.live does the work)
 
 typedef struct {
     const char *key;           // NVS and JSON key, at most 15 characters
@@ -50,6 +52,13 @@ cJSON *cfg_to_json(const cfg_table_t *t);
 // Check every value in obj (unknown keys are ignored), then store them all in NVS. On an error
 // nothing is stored and msg says why. The running values are not changed: restart to apply.
 bool cfg_save_json(const cfg_table_t *t, const cJSON *obj, char *msg, size_t msg_len);
+
+// Field with this key, or NULL.
+const cfg_field_t *cfg_find(const cfg_table_t *t, const char *key);
+
+// CFG_F_LIVE field: check v, set the running value and, with store, also save it in NVS.
+// On an error nothing changes and msg says why.
+bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, char *msg, size_t msg_len);
 
 // Forget all stored values: the menuconfig defaults apply after a restart.
 esp_err_t cfg_reset(const cfg_table_t *t);

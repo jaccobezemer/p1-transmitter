@@ -18,6 +18,8 @@ label{display:block;font-size:13px;color:#aaa;margin:10px 0 4px}
 input,select{width:100%;box-sizing:border-box;background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:8px;font-size:14px}
 input[type=checkbox]{width:auto;margin:0 8px 0 0}
 input[type=file]{margin-top:10px}
+input[type=range]{padding:0;border:0;background:none;accent-color:#3DDC84;height:28px}
+.rv{color:#fff;font-weight:600}
 .chk{display:flex;align-items:center;color:#ddd;font-size:14px;margin-top:12px}
 .help{font-size:12px;color:#888;margin-top:4px}
 .btn{background:#4CAF50;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer;margin:12px 6px 0 0}
@@ -34,7 +36,8 @@ input[type=file]{margin-top:10px}
 <section id="set">
 <form id="f" onsubmit="return false"></form>
 <div class="card"><button class="btn" id="save">Opslaan en herstarten</button><div class="msg" id="smsg"></div>
-<div class="help">Wijzigingen gelden na de herstart. Instellingen die hier niet staan (pinnen) komen uit menuconfig.</div></div>
+<div class="help">Wijzigingen gelden na de herstart, behalve die met "werkt direct": die worden meteen toegepast en bewaard.
+Instellingen die hier niet staan (pinnen) komen uit menuconfig.</div></div>
 </section>
 
 <section id="sys">
@@ -104,20 +107,50 @@ async function loadSet(){
       if(f.g!==g){if(g!==null)h+='</div>';g=f.g;h+='<div class="card"><h2>'+esc(g)+'</h2>';}
       h+='<div id="w_'+f.k+'">';
       if(f.t=='bool')h+='<label class="chk"><input type="checkbox" id="c_'+f.k+'"'+(f.v?' checked':'')+'>'+esc(f.l)+'</label>';
-      else{
+      else if(f.t=='int'&&f.sl){
+        h+='<label for="c_'+f.k+'">'+esc(f.l)+': <span class="rv" id="r_'+f.k+'">'+f.v+'</span></label>'+
+          '<input type="range" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
+      }else{
         h+='<label for="c_'+f.k+'">'+esc(f.l)+'</label>';
         if(f.t=='sel')h+='<select id="c_'+f.k+'">'+f.o.map((o,i)=>'<option value="'+i+'"'+(i==f.v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
         else if(f.t=='int')h+='<input type="number" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
         else h+='<input id="c_'+f.k+'" maxlength="'+f.max+'" value="'+esc(f.v)+'">';
       }
       if(f.h)h+='<div class="help">'+esc(f.h)+'</div>';
+      if(f.lv)h+='<div class="msg" id="m_'+f.k+'"></div>';
       h+='</div>';
     });
     if(g!==null)h+='</div>';
     $('f').innerHTML=h;$('f').onchange=vis;$('f').oninput=vis;vis();
+    F.forEach(f=>{
+      const e=$('c_'+f.k);
+      if(f.sl)e.addEventListener('input',()=>{$('r_'+f.k).textContent=e.value;});
+      if(f.lv){e.addEventListener('input',()=>live(f,false));e.addEventListener('change',()=>live(f,true));}
+    });
   }catch(e){$('f').innerHTML='<div class="card err">Instellingen laden mislukt</div>';}
 }
 loadSet();
+
+// live settings (CFG_F_LIVE): applied at once. While a slider moves, at most one request is in
+// flight and only the latest value follows; on release (change) the value is also stored.
+const LQ={};
+async function live(f,store){
+  const q=LQ[f.k]||(LQ[f.k]={busy:false,next:null});
+  const v=val(f);if(isNaN(v))return;
+  if(q.busy){q.next={v:v,store:store||(q.next&&q.next.store)};return;}
+  q.busy=true;
+  let b={k:f.k,v:v,store:store?1:0};
+  for(;;){
+    try{
+      const r=await fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+      const t=await r.text();
+      if(!r.ok||b.store)msg('m_'+f.k,r.ok,t);
+    }catch(e){msg('m_'+f.k,false,'Verzoek mislukt (geen verbinding)');}
+    if(!q.next)break;
+    b={k:f.k,v:q.next.v,store:q.next.store?1:0};q.next=null;
+  }
+  q.busy=false;
+}
 
 // wait until the device answers again after a restart, then reload the page
 function back(id,t){

@@ -95,6 +95,8 @@ cJSON *cfg_to_json(const cfg_table_t *t)
         cJSON_AddStringToObject(o, "l", f->label ? f->label : f->key);
         if (f->help) cJSON_AddStringToObject(o, "h", f->help);
         if (f->show) cJSON_AddStringToObject(o, "s", f->show);
+        if (f->type == CFG_INT && (f->flags & CFG_F_SLIDER)) cJSON_AddNumberToObject(o, "sl", 1);
+        if (f->flags & CFG_F_LIVE) cJSON_AddNumberToObject(o, "lv", 1);
         if (f->type == CFG_STR) {
             cJSON_AddStringToObject(o, "v", (const char *)f->ptr);
             cJSON_AddNumberToObject(o, "max", f->max);
@@ -186,6 +188,41 @@ bool cfg_save_json(const cfg_table_t *t, const cJSON *obj, char *msg, size_t msg
     }
     ESP_LOGI(TAG, "%d instellingen opgeslagen", n);
     snprintf(msg, msg_len, "Opgeslagen");
+    return true;
+}
+
+const cfg_field_t *cfg_find(const cfg_table_t *t, const char *key)
+{
+    for (size_t i = 0; key && i < t->n; i++) {
+        if (!strcmp(t->f[i].key, key)) return &t->f[i];
+    }
+    return NULL;
+}
+
+bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, char *msg, size_t msg_len)
+{
+    const cfg_field_t *f = cfg_find(t, key);
+    if (!f || !(f->flags & CFG_F_LIVE) || f->type == CFG_STR) {
+        snprintf(msg, msg_len, "%s: niet direct in te stellen", key ? key : "?");
+        return false;
+    }
+    if (!int_ok(f, v)) {
+        snprintf(msg, msg_len, "%s: moet tussen %ld en %ld liggen", f->label, (long)f->min, (long)f->max);
+        return false;
+    }
+    if (store) {
+        nvs_handle_t h = 0;
+        esp_err_t err = nvs_open(t->ns, NVS_READWRITE, &h);
+        if (err == ESP_OK) err = nvs_set_i32(h, f->key, v);
+        if (err == ESP_OK) err = nvs_commit(h);
+        if (h != 0) nvs_close(h);
+        if (err != ESP_OK) {
+            snprintf(msg, msg_len, "Opslaan in NVS mislukt: %s", esp_err_to_name(err));
+            return false;
+        }
+    }
+    *(int32_t *)f->ptr = v;
+    snprintf(msg, msg_len, store ? "Opgeslagen" : "Toegepast");
     return true;
 }
 

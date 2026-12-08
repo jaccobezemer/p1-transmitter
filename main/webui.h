@@ -26,6 +26,9 @@ typedef struct {
     // Optional: NULL-terminated list of other project names whose firmware may be uploaded too
     // (besides this project's own name). For renaming a project without a USB flash.
     const char *const *ota_projects;
+    // Optional: applies a CFG_F_LIVE setting at once (the running value is already set).
+    // Without it, live fields are refused and need a restart like the others.
+    void (*live)(const cfg_field_t *f);
 } webui_cfg_t;
 
 // Call early in app_main, after nvs_flash_init(): starts the probation timer for a new image.
