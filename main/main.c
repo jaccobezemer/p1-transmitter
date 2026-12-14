@@ -768,7 +768,9 @@ static void web_status(cJSON *groups)
         webui_item(g, "IP-adres", "%s (%s.local)", s_have_ip ? s_ip : "--", g_set.hostname);
         wifi_ap_record_t ap;
         if (s_have_ip && esp_wifi_sta_get_ap_info(&ap) == ESP_OK)
-            webui_item(g, "Accesspoint", "%s, kanaal %d, %d dBm", (const char *)ap.ssid, ap.primary, ap.rssi);
+            webui_item(g, "Accesspoint", "%s, kanaal %d, %d dBm, BSSID %02x:%02x:%02x:%02x:%02x:%02x",
+                       (const char *)ap.ssid, ap.primary, ap.rssi, ap.bssid[0], ap.bssid[1], ap.bssid[2],
+                       ap.bssid[3], ap.bssid[4], ap.bssid[5]);
     }
     if (g_set.link == LINK_UDP) {
         webui_item(g, "UDP verstuurd / fout", "%lu / %lu", (unsigned long)s_stats.sent, (unsigned long)s_stats.send_err);
