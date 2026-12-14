@@ -1,16 +1,23 @@
 #include "wifi_setup.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "esp_http_server.h"
+#include "cJSON.h"
+#include "esp_event.h"
 #include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_wifi.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 #include "nvs.h"
+
+#include "maint_ap.h"
 
 static const char *TAG = "wifi-setup";
 
@@ -120,143 +127,272 @@ void wifi_creds_erase_and_restart(void)
     esp_restart();
 }
 
-// ------------------------------------------------------------------ web form
-static void url_decode(char *dst, const char *src, size_t max)
+// ------------------------------------------------------------------ setup AP
+static volatile bool s_setup_ap;
+static esp_timer_handle_t s_off_timer;
+
+void wifi_setup_ap_started(void)
 {
-    size_t i = 0;
-    while (*src && i < max - 1) {
-        if (*src == '+') {
-            dst[i++] = ' ';
-            src++;
-        } else if (*src == '%' && src[1] && src[2]) {
-            char hex[3] = {src[1], src[2], 0};
-            dst[i++] = (char)strtol(hex, NULL, 16);
-            src += 3;
-        } else {
-            dst[i++] = *src++;
-        }
-    }
-    dst[i] = '\0';
+    s_setup_ap = true;
+    wifi_dns_hijack_start();
+    ESP_LOGW(TAG, "Setup-netwerk: verbind met '%s' en open http://%s", WIFI_SETUP_AP_SSID, WIFI_SETUP_AP_IP);
 }
 
-static const char PAGE_STYLE[] =
-    "<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<style>body{font-family:sans-serif;background:#1e1e1e;color:#ccc;display:flex;"
-    "justify-content:center;align-items:center;min-height:100vh;margin:0}"
-    ".box{background:#2a2a2a;padding:2em;border-radius:12px;text-align:center;max-width:380px;width:90%}"
-    "h2{color:#3DDC84;margin-top:0}.sub{color:#888;font-size:13px;margin-bottom:1.5em}"
-    "label{display:block;text-align:left;margin-bottom:4px;font-size:14px;color:#aaa}"
-    "input{width:100%;box-sizing:border-box;background:#333;color:#fff;border:1px solid #555;"
-    "border-radius:6px;padding:10px;font-size:14px;margin-bottom:1em}"
-    "button{background:#4CAF50;color:#fff;border:none;padding:12px 32px;border-radius:6px;"
-    "font-size:16px;cursor:pointer;width:100%}</style>";
-
-static const char FORM_BODY[] =
-    "<title>P1-zender WiFi</title></head><body><div class='box'>"
-    "<h2>WiFi instellen</h2><p class='sub'>Verbind de P1-zender met je netwerk</p>"
-    "<form method='post' action='/'>"
-    "<label>WiFi-naam (SSID)</label>"
-    "<input type='text' name='ssid' maxlength='32' required>"
-    "<label>Wachtwoord</label>"
-    "<input type='password' name='password' maxlength='64' placeholder='leeg = open netwerk'>"
-    "<button type='submit'>Opslaan en verbinden</button>"
-    "</form></div></body></html>";
-
-static esp_err_t get_handler(httpd_req_t *req)
+bool wifi_setup_ap_active(void)
 {
-    httpd_resp_set_type(req, "text/html");
-    httpd_resp_send_chunk(req, "<!DOCTYPE html><html><head>", HTTPD_RESP_USE_STRLEN);
-    httpd_resp_send_chunk(req, PAGE_STYLE, HTTPD_RESP_USE_STRLEN);
-    httpd_resp_send_chunk(req, FORM_BODY, HTTPD_RESP_USE_STRLEN);
-    return httpd_resp_send_chunk(req, NULL, 0);
+    return s_setup_ap;
 }
 
-static void restart_cb(void *arg)
+static void aps_off_cb(void *arg)
 {
     (void)arg;
-    esp_restart();
+    if (s_setup_ap) {
+        esp_wifi_set_mode(WIFI_MODE_STA);
+        s_setup_ap = false;
+        ESP_LOGI(TAG, "Setup-netwerk '%s' uit", WIFI_SETUP_AP_SSID);
+    }
+    maint_ap_release();
 }
 
-static esp_err_t post_handler(httpd_req_t *req)
+void wifi_setup_aps_off_later(int seconds)
 {
-    char body[256] = {0};
-    int len = httpd_req_recv(req, body, sizeof(body) - 1);
-    if (len <= 0) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Geen data");
-        return ESP_FAIL;
-    }
-    body[len] = '\0';
-
-    char ssid_enc[100] = {0}, pass_enc[200] = {0};
-    httpd_query_key_value(body, "ssid", ssid_enc, sizeof(ssid_enc));
-    httpd_query_key_value(body, "password", pass_enc, sizeof(pass_enc));
-    char ssid[33] = {0}, pass[65] = {0};
-    url_decode(ssid, ssid_enc, sizeof(ssid));
-    url_decode(pass, pass_enc, sizeof(pass));
-
-    if (ssid[0] == '\0') {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "SSID mag niet leeg zijn");
-        return ESP_FAIL;
-    }
-    if (wifi_creds_save(ssid, pass) != ESP_OK) {
-        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Opslaan mislukt");
-        return ESP_FAIL;
-    }
-    ESP_LOGI(TAG, "WiFi-gegevens opgeslagen (SSID '%s'), herstart", ssid);
-
-    httpd_resp_set_type(req, "text/html");
-    httpd_resp_send_chunk(req, "<!DOCTYPE html><html><head>", HTTPD_RESP_USE_STRLEN);
-    httpd_resp_send_chunk(req, PAGE_STYLE, HTTPD_RESP_USE_STRLEN);
-    httpd_resp_send_chunk(req, "<title>Opgeslagen</title></head><body><div class='box'><h2>Opgeslagen</h2>"
-                               "<p>De P1-zender herstart en verbindt met het opgegeven netwerk. "
-                               "Het IP-adres staat daarna in de log; de led brandt als er een ontvanger gevonden is.</p></div></body></html>",
-                          HTTPD_RESP_USE_STRLEN);
-    httpd_resp_send_chunk(req, NULL, 0);
-
-    // restart after 2 s so the response is delivered first
-    const esp_timer_create_args_t ta = {.callback = restart_cb, .name = "setup_rst"};
-    esp_timer_handle_t t;
-    if (esp_timer_create(&ta, &t) == ESP_OK) esp_timer_start_once(t, 2000 * 1000);
-    else esp_restart();
-    return ESP_OK;
+    const esp_timer_create_args_t ta = {.callback = aps_off_cb, .name = "aps_off"};
+    if (s_off_timer == NULL && esp_timer_create(&ta, &s_off_timer) != ESP_OK) return;
+    esp_timer_stop(s_off_timer);
+    esp_timer_start_once(s_off_timer, (uint64_t)seconds * 1000 * 1000);
 }
 
-// Captive-portal detection requests (Apple /hotspot-detect.html, Android /generate_204, Windows
-// /connecttest.txt, ...) and any other URL: redirect to the form.
-static esp_err_t redirect_handler(httpd_req_t *req)
+// ------------------------------------------------------------------ station helpers
+// The station interface is needed to scan and to join; in setup mode only the AP runs.
+static void sta_enable(void)
 {
-    httpd_resp_set_status(req, "302 Found");
-    httpd_resp_set_hdr(req, "Location", "http://" WIFI_SETUP_AP_IP "/");
-    httpd_resp_send(req, NULL, 0);
-    return ESP_OK;
+    if (esp_netif_get_handle_from_ifkey("WIFI_STA_DEF") == NULL) esp_netif_create_default_wifi_sta();
+    wifi_mode_t m;
+    if (esp_wifi_get_mode(&m) == ESP_OK && m == WIFI_MODE_AP && esp_wifi_set_mode(WIFI_MODE_APSTA) == ESP_OK)
+        vTaskDelay(pdMS_TO_TICKS(200));          // let the station interface start before scan/connect
 }
 
-esp_err_t wifi_portal_start(void)
+static int cmp_rssi(const void *a, const void *b)
 {
-    static httpd_handle_t server = NULL;
-    if (server) return ESP_OK;
-    httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.server_port = 80;
-    cfg.stack_size = 4096;
-    cfg.uri_match_fn = httpd_uri_match_wildcard;
-    // A phone that leaves the AP (e.g. to open its password manager) does not close its TCP
-    // connections; they stay open on our side. Without purging, all sockets fill up (accept
-    // error 23 = ENFILE) and the page no longer loads after reconnecting.
-    cfg.lru_purge_enable = true;
-    cfg.max_open_sockets = 10;     // CONFIG_LWIP_MAX_SOCKETS (16) minus httpd's own 3 and DNS
-    esp_err_t err = httpd_start(&server, &cfg);
+    return ((const wifi_ap_record_t *)b)->rssi - ((const wifi_ap_record_t *)a)->rssi;
+}
+
+#define SCAN_MAX 30
+
+cJSON *wifi_scan_json(char *msg, size_t msg_len)
+{
+    sta_enable();
+    wifi_scan_config_t sc = {.show_hidden = false};
+    esp_err_t err = esp_wifi_scan_start(&sc, true);      // blocking, ~2-3 s
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Webserver starten mislukt: %s", esp_err_to_name(err));
-        return err;
+        snprintf(msg, msg_len, err == ESP_ERR_WIFI_STATE ? "Apparaat is bezig met verbinden; probeer het zo opnieuw"
+                                                         : "Zoeken mislukt (%s)", esp_err_to_name(err));
+        return NULL;
     }
-    // exact handlers first: they take precedence over the wildcard
-    httpd_uri_t get_uri = {.uri = "/", .method = HTTP_GET, .handler = get_handler};
-    httpd_uri_t post_uri = {.uri = "/", .method = HTTP_POST, .handler = post_handler};
-    httpd_uri_t redirect_uri = {.uri = "/*", .method = HTTP_GET, .handler = redirect_handler};
-    httpd_register_uri_handler(server, &get_uri);
-    httpd_register_uri_handler(server, &post_uri);
-    httpd_register_uri_handler(server, &redirect_uri);
-    wifi_dns_hijack_start();
-    ESP_LOGI(TAG, "Setup-portaal: verbind met '%s' en open http://%s", WIFI_SETUP_AP_SSID, WIFI_SETUP_AP_IP);
-    return ESP_OK;
+    uint16_t n = SCAN_MAX;
+    wifi_ap_record_t *r = calloc(SCAN_MAX, sizeof(*r));
+    if (!r) {
+        esp_wifi_clear_ap_list();
+        snprintf(msg, msg_len, "Geen geheugen");
+        return NULL;
+    }
+    esp_wifi_scan_get_ap_records(&n, r);
+    qsort(r, n, sizeof(*r), cmp_rssi);
+    cJSON *arr = cJSON_CreateArray();
+    for (int i = 0; i < n; i++) {
+        const char *ssid = (const char *)r[i].ssid;
+        if (ssid[0] == '\0') continue;
+        bool dup = false;                                  // same name, other access point: strongest only
+        for (int k = 0; k < i && !dup; k++) dup = strcmp(ssid, (const char *)r[k].ssid) == 0;
+        if (dup) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "s", ssid);
+        cJSON_AddNumberToObject(o, "r", r[i].rssi);
+        cJSON_AddBoolToObject(o, "l", r[i].authmode != WIFI_AUTH_OPEN);
+        cJSON_AddItemToArray(arr, o);
+    }
+    free(r);
+    return arr;
+}
+
+// ------------------------------------------------------------------ join (connect, then save)
+typedef enum { J_IDLE = 0, J_BUSY, J_OK, J_FAIL } join_state_t;
+
+#define JOIN_TIMEOUT_S 25
+#define JOIN_TRIES     4
+
+static SemaphoreHandle_t s_jlock;
+static esp_timer_handle_t s_jtimer;
+static volatile join_state_t s_jst;
+static char s_jssid[33], s_jpass[65], s_jmsg[96], s_jip[16];
+static int s_jtries;
+static bool s_have_old;
+static wifi_config_t s_old;
+static void (*s_on_joined)(void);
+static void (*s_on_failed)(void);
+
+static void cb_task(void *arg)
+{
+    void (*fn)(void) = (void (*)(void))arg;
+    if (fn) fn();
+    vTaskDelete(NULL);
+}
+
+// Call with s_jlock held.
+static void join_fail(const char *why)
+{
+    if (s_jst != J_BUSY) return;
+    esp_timer_stop(s_jtimer);
+    s_jst = J_FAIL;
+    strlcpy(s_jmsg, why, sizeof(s_jmsg));
+    ESP_LOGW(TAG, "Verbinden met '%s' mislukt: %s", s_jssid, why);
+    esp_wifi_disconnect();
+    if (s_have_old) {                      // back to the network that worked before
+        esp_wifi_set_config(WIFI_IF_STA, &s_old);
+        esp_wifi_connect();
+    }
+    if (s_on_failed) xTaskCreate(cb_task, "wifi_fail", 3072, (void *)s_on_failed, 5, NULL);
+}
+
+static void join_timeout(void *arg)
+{
+    (void)arg;
+    xSemaphoreTake(s_jlock, portMAX_DELAY);
+    join_fail("geen verbinding binnen 25 s (bereik of wachtwoord?)");
+    xSemaphoreGive(s_jlock);
+}
+
+static void join_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    if (s_jst != J_BUSY) return;
+    xSemaphoreTake(s_jlock, portMAX_DELAY);
+    if (s_jst != J_BUSY) {
+        xSemaphoreGive(s_jlock);
+        return;
+    }
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        const wifi_event_sta_disconnected_t *e = data;
+        // the disconnect from the previous network also arrives here: only count the new one
+        if (e->ssid_len == strlen(s_jssid) && memcmp(e->ssid, s_jssid, e->ssid_len) == 0) {
+            int r = e->reason;
+            bool notfound = r == WIFI_REASON_NO_AP_FOUND || r == WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY ||
+                            r == WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD ||
+                            r == WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD;
+            bool badpass = r == WIFI_REASON_AUTH_FAIL || r == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+                           r == WIFI_REASON_HANDSHAKE_TIMEOUT || r == WIFI_REASON_AUTH_EXPIRE ||
+                           r == WIFI_REASON_MIC_FAILURE;
+            ESP_LOGI(TAG, "Poging %d naar '%s' mislukt (reden %d)", s_jtries + 1, s_jssid, r);
+            if (++s_jtries >= JOIN_TRIES) {
+                join_fail(notfound  ? "netwerk niet gevonden (naam of bereik?)"
+                          : badpass ? "wachtwoord onjuist"
+                                    : "verbinden lukt niet");
+            } else {
+                xSemaphoreGive(s_jlock);
+                vTaskDelay(pdMS_TO_TICKS(500));
+                if (s_jst == J_BUSY) esp_wifi_connect();
+                return;
+            }
+        }
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        const ip_event_got_ip_t *e = data;
+        esp_timer_stop(s_jtimer);
+        snprintf(s_jip, sizeof(s_jip), IPSTR, IP2STR(&e->ip_info.ip));
+        if (wifi_creds_save(s_jssid, s_jpass) != ESP_OK) ESP_LOGE(TAG, "WiFi-gegevens opslaan mislukt");
+        s_jst = J_OK;
+        s_jmsg[0] = '\0';
+        ESP_LOGI(TAG, "Verbonden met '%s', adres %s; gegevens bewaard", s_jssid, s_jip);
+        if (s_on_joined) xTaskCreate(cb_task, "wifi_joined", 4096, (void *)s_on_joined, 5, NULL);
+    }
+    xSemaphoreGive(s_jlock);
+}
+
+void wifi_join_init(void (*on_joined)(void), void (*on_failed)(void))
+{
+    if (s_jlock) return;
+    s_jlock = xSemaphoreCreateMutex();
+    s_on_joined = on_joined;
+    s_on_failed = on_failed;
+    const esp_timer_create_args_t ta = {.callback = join_timeout, .name = "wifi_join"};
+    esp_timer_create(&ta, &s_jtimer);
+    esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, join_event, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, join_event, NULL);
+}
+
+bool wifi_join_busy(void)
+{
+    return s_jst == J_BUSY;
+}
+
+bool wifi_join_start(const char *ssid, const char *pass, char *msg, size_t msg_len)
+{
+    size_t ls = strlen(ssid), lp = strlen(pass);
+    if (!s_jlock) {
+        snprintf(msg, msg_len, "Niet beschikbaar");
+        return false;
+    }
+    if (ls == 0 || ls > 32) {
+        snprintf(msg, msg_len, "WiFi-naam: 1 tot 32 tekens");
+        return false;
+    }
+    if (lp > 64 || (lp > 0 && lp < 8)) {
+        snprintf(msg, msg_len, "Wachtwoord: leeg (open netwerk) of 8 tot 64 tekens");
+        return false;
+    }
+    xSemaphoreTake(s_jlock, portMAX_DELAY);
+    if (s_jst == J_BUSY) {
+        xSemaphoreGive(s_jlock);
+        snprintf(msg, msg_len, "Er wordt al verbonden; even wachten");
+        return false;
+    }
+    sta_enable();
+    s_have_old = esp_wifi_get_config(WIFI_IF_STA, &s_old) == ESP_OK && s_old.sta.ssid[0] != '\0';
+    strlcpy(s_jssid, ssid, sizeof(s_jssid));
+    strlcpy(s_jpass, pass, sizeof(s_jpass));
+    s_jip[0] = '\0';
+    s_jmsg[0] = '\0';
+    s_jtries = 0;
+    wifi_config_t wc = {0};
+    strlcpy((char *)wc.sta.ssid, ssid, sizeof(wc.sta.ssid));
+    strlcpy((char *)wc.sta.password, pass, sizeof(wc.sta.password));
+    wc.sta.threshold.authmode = lp ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+    s_jst = J_BUSY;
+    esp_wifi_disconnect();
+    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
+    if (err == ESP_OK) err = esp_wifi_connect();
+    if (err != ESP_OK) {
+        s_jst = J_FAIL;
+        snprintf(s_jmsg, sizeof(s_jmsg), "starten mislukt (%s)", esp_err_to_name(err));
+        xSemaphoreGive(s_jlock);
+        snprintf(msg, msg_len, "Verbinden starten mislukt (%s)", esp_err_to_name(err));
+        return false;
+    }
+    esp_timer_stop(s_jtimer);
+    esp_timer_start_once(s_jtimer, (uint64_t)JOIN_TIMEOUT_S * 1000 * 1000);
+    ESP_LOGI(TAG, "Verbinden met '%s' (pas na succes bewaard)", ssid);
+    xSemaphoreGive(s_jlock);
+    snprintf(msg, msg_len, "Verbinden met '%s'...", ssid);
+    return true;
+}
+
+void wifi_join_state_json(cJSON *o)
+{
+    static const char *const ST[] = {"idle", "bezig", "ok", "fout"};
+    cJSON_AddStringToObject(o, "st", ST[s_jst]);
+    cJSON_AddStringToObject(o, "ssid", s_jssid);
+    cJSON_AddStringToObject(o, "ip", s_jip);
+    cJSON_AddStringToObject(o, "msg", s_jmsg);
+    cJSON_AddBoolToObject(o, "setup", s_setup_ap);
+    cJSON_AddBoolToObject(o, "ap", s_setup_ap || maint_ap_active());
+    wifi_ap_record_t ap;
+    esp_netif_ip_info_t ip;
+    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK && sta && esp_netif_get_ip_info(sta, &ip) == ESP_OK &&
+        ip.ip.addr != 0) {
+        char b[16];
+        snprintf(b, sizeof(b), IPSTR, IP2STR(&ip.ip));
+        cJSON_AddStringToObject(o, "cur", (const char *)ap.ssid);
+        cJSON_AddStringToObject(o, "cip", b);
+        cJSON_AddNumberToObject(o, "crssi", ap.rssi);
+    }
 }

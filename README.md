@@ -85,7 +85,7 @@ vanzelf uit. Herstart je vanaf de webpagina (ook na een update), dan komt het AP
 eenmalig terug, zodat de pagina het apparaat terugvindt.
 
 De pagina heeft geen wachtwoord: iedereen in je netwerk (of op het onderhouds-AP) kan instellingen
-wijzigen en firmware uploaden. In setup-modus (`P1-Setup`) is alleen het WiFi-formulier beschikbaar.
+wijzigen en firmware uploaden. In setup-modus (`P1-Setup`) draait dezelfde pagina; hij opent dan op het WiFi-blok.
 
 ### Eenmalig via USB
 
@@ -185,10 +185,19 @@ WiFi-gegevens staan niet in de firmware of in `sdkconfig`, maar in NVS (zelfde a
 P1-meterbrug en SessyPilot).
 
 1. Zonder opgeslagen gegevens start de zender een open WiFi-netwerk **`P1-Setup`**.
-2. Verbind daarmee; het formulier opent vanzelf (anders: http://192.168.4.1).
-3. Vul SSID en wachtwoord in. De zender herstart en verbindt.
+2. Verbind daarmee; de webpagina opent vanzelf (anders: http://192.168.4.1), op het blok
+   WiFi-netwerk, en zoekt de netwerken in de buurt.
+3. Kies je netwerk, vul het wachtwoord in en kies **Verbinden**. De zender verbindt meteen, zonder
+   herstart, en bewaart de gegevens pas als dat gelukt is. Lukt het niet, dan staat de reden op de
+   pagina en blijft alles zoals het was.
+4. Na het verbinden staat het nieuwe adres op de pagina (ook bereikbaar als p1-zender.local).
+   `P1-Setup` gaat een minuut later uit; je telefoon kan het al eerder kwijtraken, omdat het
+   netwerk bij het verbinden naar het kanaal van je thuisnetwerk gaat.
 
-Ander netwerk: **houd knop "0" 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
+Een ander netwerk kiezen kan later ook op de pagina (tab Systeem, blok WiFi-netwerk). Staat
+"ESP-NOW zonder WiFi-verbinding" aan, dan zet verbinden die vanzelf uit.
+
+Geen toegang meer tot de pagina: **houd knop "0" 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
 de zender start opnieuw in setup-modus. Knop "0" is de knop op de print (GPIO6), niet de
 BOOT-knop van de XIAO; die zet de chip bij het aanzetten in downloadmodus.
 
@@ -377,4 +386,4 @@ precies hetzelfde pad als meterdata (parser, CC1101-radio en UDP).
 - `main/settings.c/.h`: tabel met alle instellingen (standaard uit menuconfig, opgeslagen in NVS)
 - `main/cfg_store.c/.h`, `main/webui.c/.h/.html`, `main/maint_ap.c/.h`: instellingen-opslag,
   webpagina met OTA en onderhouds-AP (zelfde bestanden in beide projecten; samen wijzigen)
-- `main/wifi_setup.c/.h`: WiFi-gegevens in NVS, setup-portaal (SoftAP, DNS-hijack, webformulier)
+- `main/wifi_setup.c/.h`: WiFi-gegevens in NVS, setup-AP met DNS-omleiding, netwerken zoeken en verbinden zonder herstart (gedeeld met p1-meterbrug, alleen de AP-naam verschilt)

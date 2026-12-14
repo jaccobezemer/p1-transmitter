@@ -60,5 +60,9 @@ const cfg_field_t *cfg_find(const cfg_table_t *t, const char *key);
 // On an error nothing changes and msg says why.
 bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, char *msg, size_t msg_len);
 
+// For the firmware itself (not the web page): set and store an int/bool/select field, whatever its
+// flags (e.g. switching "standalone" off after the user picked a WiFi network). Logs on failure.
+bool cfg_set_int(const cfg_table_t *t, const char *key, int32_t v);
+
 // Forget all stored values: the menuconfig defaults apply after a restart.
 esp_err_t cfg_reset(const cfg_table_t *t);

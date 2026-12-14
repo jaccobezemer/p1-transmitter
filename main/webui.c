@@ -235,25 +235,35 @@ static esp_err_t settings_reset_post(httpd_req_t *req)
     return ESP_OK;
 }
 
+// POST /api/wifi {"ssid","pass"}: join that network now, without a restart. The credentials are
+// only stored when it worked; the page follows the result with GET /api/wifi.
 static esp_err_t wifi_post(httpd_req_t *req)
 {
     cJSON *j = read_json(req);
     const cJSON *ssid = j ? cJSON_GetObjectItem(j, "ssid") : NULL;
     const cJSON *pass = j ? cJSON_GetObjectItem(j, "pass") : NULL;
-    esp_err_t err = ESP_FAIL;
-    const char *msg = "Ongeldige gegevens";
-    if (cJSON_IsString(ssid) && cJSON_IsString(pass)) {
-        size_t ls = strlen(ssid->valuestring), lp = strlen(pass->valuestring);
-        if (ls == 0 || ls > 32) msg = "SSID: 1 tot 32 tekens";
-        else if (lp > 64 || (lp > 0 && lp < 8)) msg = "Wachtwoord: leeg (open netwerk) of 8 tot 64 tekens";
-        else if ((err = wifi_creds_save(ssid->valuestring, pass->valuestring)) != ESP_OK) msg = "Opslaan mislukt";
-    }
+    char msg[128] = "Ongeldige gegevens";
+    bool ok = false;
+    if (cJSON_IsString(ssid) && cJSON_IsString(pass))
+        ok = wifi_join_start(ssid->valuestring, pass->valuestring, msg, sizeof(msg));
     cJSON_Delete(j);
-    if (err != ESP_OK) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, msg);
-    ESP_LOGI(TAG, "Nieuw WiFi-netwerk opgeslagen, herstarten");
-    httpd_resp_sendstr(req, "Opgeslagen, herstarten...");
-    webui_restart_later(1500);
-    return ESP_OK;
+    if (!ok) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, msg);
+    return httpd_resp_sendstr(req, msg);
+}
+
+static esp_err_t wifi_get(httpd_req_t *req)
+{
+    cJSON *root = cJSON_CreateObject();
+    wifi_join_state_json(root);
+    return send_json(req, root);
+}
+
+static esp_err_t wifi_scan_get(httpd_req_t *req)
+{
+    char msg[96];
+    cJSON *arr = wifi_scan_json(msg, sizeof(msg));
+    if (!arr) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, msg);
+    return send_json(req, arr);
 }
 
 // POST /api/action {"a":"<name>"}: a button from the status page.
@@ -401,13 +411,14 @@ static esp_err_t ota_post(httpd_req_t *req)
     return ESP_OK;
 }
 
-// On the maintenance AP every unknown URL (also the captive-portal checks of phones, like
+// On the maintenance AP and the setup AP every unknown URL (also the captive-portal checks of phones, like
 // captive.apple.com/hotspot-detect.html and /generate_204) redirects to the page, so the phone
 // shows it as a "log in" page. On the home network: a normal 404.
 static esp_err_t not_found(httpd_req_t *req, httpd_err_code_t err)
 {
     (void)err;
-    if (!maint_ap_active()) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Niet gevonden");
+    if (!maint_ap_active() && !wifi_setup_ap_active())
+        return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Niet gevonden");
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "http://" MAINT_AP_IP "/");
     httpd_resp_send(req, NULL, 0);
@@ -422,7 +433,7 @@ esp_err_t webui_start(const webui_cfg_t *c)
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.server_port = 80;
     cfg.stack_size = 8192;               // cJSON + OTA
-    cfg.max_uri_handlers = 12;
+    cfg.max_uri_handlers = 14;
     cfg.lru_purge_enable = true;         // phones leave connections open
     cfg.max_open_sockets = 7;
     cfg.recv_wait_timeout = 10;
@@ -438,6 +449,8 @@ esp_err_t webui_start(const webui_cfg_t *c)
         {.uri = "/api/settings", .method = HTTP_POST, .handler = settings_post},
         {.uri = "/api/settings/reset", .method = HTTP_POST, .handler = settings_reset_post},
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = wifi_post},
+        {.uri = "/api/wifi", .method = HTTP_GET, .handler = wifi_get},
+        {.uri = "/api/wifi/scan", .method = HTTP_GET, .handler = wifi_scan_get},
         {.uri = "/api/action", .method = HTTP_POST, .handler = action_post},
         {.uri = "/api/live", .method = HTTP_POST, .handler = live_post},
         {.uri = "/api/restart", .method = HTTP_POST, .handler = restart_post},

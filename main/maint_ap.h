@@ -15,6 +15,9 @@ void maint_ap_init(const char *ssid, int channel, bool always_on);
 
 // Switch on/off (no-op when not initialised). Returns the new state.
 bool maint_ap_toggle(void);
+
+// Off, unless it is configured to stay on always (after the device joined a WiFi network).
+void maint_ap_release(void);
 void maint_ap_set(bool on);
 bool maint_ap_active(void);
 const char *maint_ap_ssid(void);

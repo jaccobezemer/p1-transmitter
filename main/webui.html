@@ -27,8 +27,13 @@ input[type=range]{padding:0;border:0;background:none;accent-color:#3DDC84;height
 .msg{margin-top:8px;font-size:14px;min-height:1em}.ok{color:#3DDC84}.err{color:#ff6b6b}
 .bar{height:10px;background:#444;border-radius:5px;overflow:hidden;margin-top:10px;display:none}
 .bar div{height:100%;width:0;background:#ff9800}
+a{color:#3DDC84}
+.net{display:flex;justify-content:space-between;gap:10px;padding:9px 6px;border-bottom:1px solid #3a3a3a;cursor:pointer;font-size:14px}
+.net:hover,.net.sel{background:#353535}.net span:last-child{color:#aaa;white-space:nowrap}
+.banner{background:#2e4a36;border:1px solid #3DDC84;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px;display:none}
 </style></head><body><main>
 <h1 id="ttl">...</h1><div class="ver" id="ver"></div>
+<div class="banner" id="banner">Dit apparaat is nog niet verbonden met je WiFi. Kies hieronder je netwerk en vul het wachtwoord in.</div>
 <nav><button data-s="st" class="on">Status</button><button data-s="set">Instellingen</button><button data-s="sys">Systeem</button></nav>
 
 <section id="st" class="on"><div class="msg" id="amsg"></div><div id="groups"><div class="card">Laden...</div></div></section>
@@ -47,12 +52,17 @@ Na het uploaden herstart het apparaat. Loopt de nieuwe firmware in de eerste min
 <input type="file" id="fw" accept=".bin"><button class="btn" id="up">Uploaden</button>
 <div class="bar" id="bar"><div id="fill"></div></div><div class="msg" id="umsg"></div></div>
 
-<div class="card"><h2>WiFi-netwerk</h2>
-<label for="ssid">WiFi-naam (SSID)</label><input id="ssid" maxlength="32">
+<div class="card" id="wcard"><h2>WiFi-netwerk</h2>
+<div class="help" id="wcur"></div>
+<button class="btn gray" id="wscan">Netwerken zoeken</button>
+<div id="wlist"></div>
+<label for="ssid">WiFi-naam</label><input id="ssid" maxlength="32" placeholder="kies hierboven of typ de naam">
 <label for="pass">Wachtwoord</label><input id="pass" type="password" maxlength="64" placeholder="leeg = open netwerk">
-<button class="btn" id="wsave">Opslaan en herstarten</button><div class="msg" id="wmsg"></div>
-<div class="help">Na de herstart verbindt het apparaat met dit netwerk. Lukt dat niet, dan blijft het opnieuw proberen;
-de knop (5 s vasthouden) wist de WiFi-gegevens en start het setup-netwerk.</div></div>
+<button class="btn" id="wsave">Verbinden</button><div class="msg" id="wmsg"></div>
+<div class="help">Het apparaat verbindt meteen, zonder herstart. Pas als het lukt, worden de gegevens bewaard; lukt het niet,
+dan zie je hier waarom en blijft alles zoals het was. Staat "ESP-NOW zonder WiFi-verbinding" aan, dan zet verbinden die uit.
+Ben je verbonden met het netwerk van het apparaat zelf, dan kan je telefoon dat tijdens het verbinden even kwijtraken:
+het nieuwe adres staat dan hieronder (verbind opnieuw) of op het scherm / in de log.</div></div>
 
 <div class="card"><h2>Herstarten</h2>
 <button class="btn gray" id="rst">Herstarten</button><button class="btn red" id="def">Instellingen naar standaard</button>
@@ -62,9 +72,10 @@ de knop (5 s vasthouden) wist de WiFi-gegevens en start het setup-netwerk.</div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+function tab(s){
   document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
-  b.classList.add('on');$(b.dataset.s).classList.add('on');});
+  document.querySelector('nav button[data-s="'+s+'"]').classList.add('on');$(s).classList.add('on');}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.s));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function msg(id,ok,t){const m=$(id);m.className='msg '+(ok?'ok':'err');m.textContent=t;}
 let busy=false,F=[];
@@ -101,7 +112,7 @@ function vis(){
 async function loadSet(){
   try{
     const d=await(await fetch('/api/settings')).json();
-    F=d.fields;$('ssid').value=d.ssid||'';
+    F=d.fields;
     let h='',g=null;
     F.forEach(f=>{
       if(f.g!==g){if(g!==null)h+='</div>';g=f.g;h+='<div class="card"><h2>'+esc(g)+'</h2>';}
@@ -170,10 +181,55 @@ $('save').onclick=async()=>{
   for(const f of F){const v=val(f);if(f.t!='str'&&isNaN(v)){msg('smsg',false,f.l+': geen getal');return;}b[f.k]=v;}
   if(await post('/api/settings',b,'smsg'))back('smsg');
 };
-$('wsave').onclick=async()=>{
-  if(!$('ssid').value){msg('wmsg',false,'SSID is leeg');return;}
-  if(await post('/api/wifi',{ssid:$('ssid').value,pass:$('pass').value},'wmsg'))back('wmsg');
+// WiFi: scan, pick, join without a restart; the device stores the network only when joining worked
+async function wget(){try{const r=await fetch('/api/wifi',{cache:'no-store'});return r.ok?await r.json():null;}catch(e){return null;}}
+function wcur(d){
+  $('wcur').textContent=d.cur?'Nu verbonden met '+d.cur+', adres '+d.cip+' ('+d.crssi+' dBm).':'Nu niet verbonden met een WiFi-netwerk.';
+  $('banner').style.display=d.setup&&!d.cur?'block':'none';
+}
+function bars(r){return r>=-55?'▂▄▆█':r>=-67?'▂▄▆':r>=-75?'▂▄':'▂';}
+async function wscan(){
+  $('wscan').disabled=true;$('wlist').innerHTML='<div class="help">Zoeken...</div>';
+  try{
+    const r=await fetch('/api/wifi/scan',{cache:'no-store'});
+    if(!r.ok)$('wlist').innerHTML='<div class="msg err">'+esc(await r.text())+'</div>';
+    else{const l=await r.json();
+      $('wlist').innerHTML=l.length?l.map(n=>'<div class="net" data-s="'+esc(n.s)+'"><span>'+esc(n.s)+'</span><span>'+
+        bars(n.r)+' '+n.r+' dBm'+(n.l?' &#128274;':'')+'</span></div>').join(''):'<div class="help">Geen netwerken gevonden</div>';}
+  }catch(e){$('wlist').innerHTML='<div class="msg err">Zoeken mislukt (geen verbinding)</div>';}
+  $('wscan').disabled=false;
+}
+$('wscan').onclick=wscan;
+$('wlist').onclick=e=>{
+  const n=e.target.closest('.net');if(!n)return;
+  document.querySelectorAll('.net').forEach(x=>x.classList.remove('sel'));n.classList.add('sel');
+  $('ssid').value=n.dataset.s;$('pass').value='';$('pass').focus();
 };
+$('wsave').onclick=async()=>{
+  if(!$('ssid').value){msg('wmsg',false,'Kies een netwerk of typ de naam');return;}
+  if(!await post('/api/wifi',{ssid:$('ssid').value,pass:$('pass').value},'wmsg'))return;
+  $('wsave').disabled=true;const t0=Date.now();
+  const iv=setInterval(async()=>{
+    const d=await wget();
+    if(!d){
+      msg('wmsg',true,'Verbinden... (de verbinding met deze pagina is even weg)');
+      if(Date.now()-t0>60000){clearInterval(iv);$('wsave').disabled=false;
+        msg('wmsg',false,'Geen contact meer met het apparaat. Het adres staat op het scherm of in de log; of verbind opnieuw met het netwerk van het apparaat.');}
+      return;
+    }
+    wcur(d);
+    if(d.st=='bezig'){msg('wmsg',true,'Verbinden met '+d.ssid+'...');return;}
+    clearInterval(iv);$('wsave').disabled=false;
+    if(d.st=='ok'){
+      $('wmsg').className='msg ok';
+      $('wmsg').innerHTML='Verbonden met '+esc(d.ssid)+' en bewaard. Het apparaat is nu bereikbaar op <a href="http://'+esc(d.ip)+'/">http://'+esc(d.ip)+'/</a>'+
+        (d.ap?'. Het netwerk van het apparaat zelf gaat over een minuut uit.':'.');
+      $('pass').value='';
+    }else msg('wmsg',false,'Niet gelukt: '+(d.msg||'onbekende fout')+'. Er is niets veranderd.');
+  },1000);
+};
+(async()=>{const d=await wget();if(!d)return;wcur(d);
+  if(d.setup&&!d.cur){tab('sys');$('wcard').scrollIntoView();wscan();}})();
 $('rst').onclick=async()=>{if(await post('/api/restart',null,'xmsg'))back('xmsg');};
 $('def').onclick=async()=>{
   if(confirm('Alle instellingen terug naar de standaardwaarden uit menuconfig?')&&await post('/api/settings/reset',null,'xmsg'))back('xmsg');

@@ -100,6 +100,11 @@ void maint_ap_set(bool on)
     xSemaphoreGive(s_lock);
 }
 
+void maint_ap_release(void)
+{
+    if (s_on && !s_always) maint_ap_set(false);
+}
+
 bool maint_ap_toggle(void)
 {
     maint_ap_set(!s_on);

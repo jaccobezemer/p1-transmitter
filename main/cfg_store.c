@@ -199,13 +199,8 @@ const cfg_field_t *cfg_find(const cfg_table_t *t, const char *key)
     return NULL;
 }
 
-bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, char *msg, size_t msg_len)
+static bool set_int(const cfg_table_t *t, const cfg_field_t *f, int32_t v, bool store, char *msg, size_t msg_len)
 {
-    const cfg_field_t *f = cfg_find(t, key);
-    if (!f || !(f->flags & CFG_F_LIVE) || f->type == CFG_STR) {
-        snprintf(msg, msg_len, "%s: niet direct in te stellen", key ? key : "?");
-        return false;
-    }
     if (!int_ok(f, v)) {
         snprintf(msg, msg_len, "%s: moet tussen %ld en %ld liggen", f->label, (long)f->min, (long)f->max);
         return false;
@@ -224,6 +219,26 @@ bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, 
     *(int32_t *)f->ptr = v;
     snprintf(msg, msg_len, store ? "Opgeslagen" : "Toegepast");
     return true;
+}
+
+bool cfg_set_live(const cfg_table_t *t, const char *key, int32_t v, bool store, char *msg, size_t msg_len)
+{
+    const cfg_field_t *f = cfg_find(t, key);
+    if (!f || !(f->flags & CFG_F_LIVE) || f->type == CFG_STR) {
+        snprintf(msg, msg_len, "%s: niet direct in te stellen", key ? key : "?");
+        return false;
+    }
+    return set_int(t, f, v, store, msg, msg_len);
+}
+
+bool cfg_set_int(const cfg_table_t *t, const char *key, int32_t v)
+{
+    const cfg_field_t *f = cfg_find(t, key);
+    char msg[96];
+    if (!f || f->type == CFG_STR) return false;
+    bool ok = set_int(t, f, v, true, msg, sizeof(msg));
+    if (!ok) ESP_LOGE(TAG, "%s: %s", key, msg);
+    return ok;
 }
 
 esp_err_t cfg_reset(const cfg_table_t *t)

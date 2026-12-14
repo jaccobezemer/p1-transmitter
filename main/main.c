@@ -82,17 +82,21 @@ static struct {
 } s_stats;
 
 // ------------------------------------------------------------------ WiFi
+// Station wanted: stored credentials and not standalone (also true after a join from the page).
+static volatile bool s_sta_on = false;
+
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
+        if (s_sta_on) esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         s_have_ip = false;
         s_ip[0] = '\0';
+        if (!s_sta_on || wifi_join_busy()) return;   // setup / standalone, or the page is joining
         ESP_LOGW(TAG, "WiFi verbroken, opnieuw verbinden");
         vTaskDelay(pdMS_TO_TICKS(1000));
-        esp_wifi_connect();
+        if (!wifi_join_busy()) esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = (ip_event_got_ip_t *)data;
         snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&e->ip_info.ip));
@@ -107,11 +111,14 @@ static bool wifi_init(void)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    // In every mode: a network picked on the web page can be joined without a restart.
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wifi_event, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, wifi_event, NULL));
 
     if (set_standalone()) {
         // No access point and no stored credentials needed: ESP-NOW on a fixed channel. The
         // maintenance AP (always, or via the button) gives the web page and logs at 192.168.4.1.
-        esp_netif_create_default_wifi_sta();
+        esp_netif_set_hostname(esp_netif_create_default_wifi_sta(), g_set.hostname);
         ESP_ERROR_CHECK(esp_wifi_init(&cfg));
         ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
         ESP_ERROR_CHECK(esp_wifi_start());
@@ -123,8 +130,10 @@ static bool wifi_init(void)
 
     char ssid[33], pass[65];
     if (!wifi_creds_load(ssid, sizeof(ssid), pass, sizeof(pass))) {
-        // No credentials stored: open SoftAP with a web form (see wifi_setup.c).
+        // No credentials stored: open SoftAP with the web page on it (see wifi_setup.h). The station
+        // interface exists already so the page can scan and join.
         esp_netif_create_default_wifi_ap();
+        esp_netif_set_hostname(esp_netif_create_default_wifi_sta(), g_set.hostname);
         ESP_ERROR_CHECK(esp_wifi_init(&cfg));
         wifi_config_t ap = {
             .ap = {
@@ -138,17 +147,15 @@ static bool wifi_init(void)
         ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
         ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
         ESP_ERROR_CHECK(esp_wifi_start());
-        ESP_LOGW(TAG, "Geen WiFi-gegevens: verbind met '%s' en open http://%s", WIFI_SETUP_AP_SSID,
-                 WIFI_SETUP_AP_IP);
-        wifi_portal_start();
+        ESP_LOGW(TAG, "Geen WiFi-gegevens");
+        wifi_setup_ap_started();
         return false;
     }
 
     esp_netif_t *netif = esp_netif_create_default_wifi_sta();
     esp_netif_set_hostname(netif, g_set.hostname);
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wifi_event, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, wifi_event, NULL));
+    s_sta_on = true;
     wifi_config_t wc = {0};
     strlcpy((char *)wc.sta.ssid, ssid, sizeof(wc.sta.ssid));
     strlcpy((char *)wc.sta.password, pass, sizeof(wc.sta.password));
@@ -309,6 +316,9 @@ static void send_telegram(const char *tg, size_t len)
 
 static void mdns_setup(void)
 {
+    static bool done = false;
+    if (done) return;
+    done = true;
     ESP_ERROR_CHECK(mdns_init());
     mdns_hostname_set(g_set.hostname);
     mdns_instance_name_set("P1-zender");
@@ -392,7 +402,7 @@ static const uint8_t ESPNOW_BCAST[ESP_NOW_ETH_ALEN] = {0xFF, 0xFF, 0xFF, 0xFF, 0
 // be connected to the same access point. No ESP-NOW encryption: the frame is AES-CCM itself.
 static void espnow_setup(void)
 {
-    if (!s_crypt_ok) return;
+    if (!s_crypt_ok || s_espnow_ok) return;
     esp_err_t err = esp_now_init();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "ESP-NOW starten mislukt: %s", esp_err_to_name(err));
@@ -743,6 +753,8 @@ static void web_status(cJSON *groups)
         webui_item(g, "Status", "NIET GEVONDEN");
     } else {
         webui_item(g, "Status", "zendt, %s", cc1101_drate_name((cc1101_drate_t)g_set.drate));
+        if (cc1101_reg_errors() == 0) webui_item(g, "Registers", "alle goed teruggelezen");
+        else webui_item(g, "Registers", "%d WIJKEN AF, %s", cc1101_reg_errors(), cc1101_reg_report());
         webui_item(g, "Verstuurd / fout", "%lu / %lu", (unsigned long)s_stats.radio_sent,
                    (unsigned long)s_stats.radio_err);
     }
@@ -817,6 +829,40 @@ static void report_crash(void)
     free(sum);
 }
 
+// Network side of the link: mDNS p1-zender.local (not standalone) + receiver search (UDP), or
+// ESP-NOW. Idempotent: also called when the page joined a network in setup or standalone mode.
+static void net_services_start(void)
+{
+    static bool discovery_started = false;
+    if (!set_standalone()) mdns_setup();
+    if (g_set.link == LINK_UDP) {
+        if (!discovery_started) xTaskCreate(discovery_task, "mdns-zoek", 4096, NULL, 5, NULL);
+        discovery_started = true;
+    } else {
+        espnow_setup();
+    }
+}
+
+// The web page joined a network (credentials already stored by wifi_setup.c).
+static void wifi_joined(void)
+{
+    if (set_standalone()) {
+        cfg_set_int(&g_set_table, "sa", 0);    // a WiFi network was picked: no longer standalone
+        ESP_LOGI(TAG, "\"ESP-NOW zonder WiFi-verbinding\" uit: verbonden met een netwerk");
+    }
+    s_sta_on = true;
+    s_setup_mode = false;
+    esp_wifi_set_ps(g_set.low_power ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
+    net_services_start();
+    wifi_setup_aps_off_later(60);              // the page shows the new address meanwhile
+}
+
+// Joining failed: in standalone mode ESP-NOW sends on the fixed channel again.
+static void wifi_join_failed(void)
+{
+    if (set_standalone()) esp_wifi_set_channel((uint8_t)g_set.channel, WIFI_SECOND_CHAN_NONE);
+}
+
 void app_main(void)
 {
     log_net_init();      // first: keep all log lines (boot included) for the network log server
@@ -847,19 +893,15 @@ void app_main(void)
     crypt_setup();       // boot counter + AES, for the radio and ESP-NOW
     radio_setup();       // works without WiFi (also in setup mode)
     s_setup_mode = !wifi_init();
+    wifi_join_init(wifi_joined, wifi_join_failed);
     // Logs over TCP port 23 (also in setup mode and on the maintenance AP, via 192.168.4.1).
     log_net_start_server();
-    if (!s_setup_mode) {
-        // Old and new project name: firmware of either may be uploaded (rename without USB).
-        static const char *const ota_projects[] = {"p1_zender", "p1_udp_zender", NULL};
-        static const webui_cfg_t web = {.title = "P1-zender", .cfg = &g_set_table, .status = web_status,
-                                        .action = web_action, .ota_projects = ota_projects};
-        webui_start(&web);    // also on the maintenance AP (standalone)
-        // hostname p1-zender.local (web page, network log), UDP: receiver search
-        if (!set_standalone()) mdns_setup();
-        if (g_set.link == LINK_UDP) xTaskCreate(discovery_task, "mdns-zoek", 4096, NULL, 5, NULL);
-        else espnow_setup();
-    }
+    // Old and new project name: firmware of either may be uploaded (rename without USB).
+    static const char *const ota_projects[] = {"p1_zender", "p1_udp_zender", NULL};
+    static const webui_cfg_t web = {.title = "P1-zender", .cfg = &g_set_table, .status = web_status,
+                                    .action = web_action, .ota_projects = ota_projects};
+    webui_start(&web);    // also on the setup AP and the maintenance AP (standalone)
+    if (!s_setup_mode) net_services_start();
     // In setup mode the meter is still read and sent over the radio; the WiFi link is unavailable.
     xTaskCreate(p1_task, "p1", 6144, NULL, 10, NULL);
     xTaskCreate(led_task, "led", 3072, NULL, 3, NULL);

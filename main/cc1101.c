@@ -1,6 +1,8 @@
 // Identical copy in p1-zender/main and p1-meterbrug/main: change both together.
 #include "cc1101.h"
 
+#include <stdio.h>
+
 #include <string.h>
 
 #include "driver/gpio.h"
@@ -177,6 +179,9 @@ static void IRAM_ATTR gdo0_isr(void *arg)
 }
 
 // ---- configuration
+static int s_reg_errors = -1;           // -1 = not checked yet
+static char s_reg_report[72];
+
 static void configure(void)
 {
     uint32_t freq = (uint32_t)(((uint64_t)s_cfg.freq_khz * 1000ULL * 65536ULL + 13000000ULL) / 26000000ULL);
@@ -226,6 +231,35 @@ static void configure(void)
     };
     for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) write_reg(regs[i][0], regs[i][1]);
     write_reg(A_PATABLE, s_cfg.patable);
+
+    // Read every register back: finding the chip only proves that reading works. A register that
+    // did not take the value (wiring, timing) leaves the chip on another frequency or packet format.
+    int bad = 0;
+    s_reg_report[0] = '\0';
+    for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) {
+        uint8_t got = 0;
+        xfer(regs[i][0] | F_READ, NULL, &got, 1);
+        if (got == regs[i][1]) continue;
+        if (bad == 0)
+            snprintf(s_reg_report, sizeof(s_reg_report), "eerste: register 0x%02X geschreven 0x%02X, gelezen 0x%02X",
+                     regs[i][0], regs[i][1], got);
+        bad++;
+        ESP_LOGE(TAG, "Register 0x%02X: geschreven 0x%02X, gelezen 0x%02X", regs[i][0], regs[i][1], got);
+    }
+    s_reg_errors = bad;
+    if (bad) ESP_LOGE(TAG, "%d van %u registers wijken af: de radio staat niet goed ingesteld", bad,
+                      (unsigned)(sizeof(regs) / sizeof(regs[0])));
+    else ESP_LOGI(TAG, "Alle %u registers goed teruggelezen", (unsigned)(sizeof(regs) / sizeof(regs[0])));
+}
+
+int cc1101_reg_errors(void)
+{
+    return s_reg_errors;
+}
+
+const char *cc1101_reg_report(void)
+{
+    return s_reg_report;
 }
 
 esp_err_t cc1101_init(const cc1101_cfg_t *cfg)

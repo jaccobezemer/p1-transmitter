@@ -37,6 +37,11 @@ const char *cc1101_drate_name(cc1101_drate_t r);
 // Reset and configure the chip. ESP_ERR_NOT_FOUND when no CC1101 answers on SPI.
 esp_err_t cc1101_init(const cc1101_cfg_t *cfg);
 
+// Result of the register read-back after configuring: -1 not checked (no chip), 0 all equal,
+// otherwise the number of registers that differ; the report names the first one.
+int cc1101_reg_errors(void);
+const char *cc1101_reg_report(void);
+
 // Send one packet (len <= 60) and wait until it is out (15-60 ms). The radio is IDLE afterwards.
 esp_err_t cc1101_send(const uint8_t *payload, size_t len);
 
