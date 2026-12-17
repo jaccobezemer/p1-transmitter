@@ -48,8 +48,7 @@ p1z_settings_t g_set;
 #define DEF_LEGACY 0
 #endif
 
-static const char *const OPT_LINK[] = {"UDP: volledig telegram naar ontvangers via mDNS",
-                                       "ESP-NOW: versleuteld pakket (broadcast)", NULL};
+static const char *const OPT_LINK[] = {"WiFi-netwerk (UDP)", "ESP-NOW (versleuteld)", NULL};
 static const char *const OPT_DRATE[] = {"38,4 kbps (bandbreedte 101 kHz)", "19,2 kbps (~2 dB gevoeliger)",
                                         "9,6 kbps (~4 dB gevoeliger)", NULL};
 
@@ -64,30 +63,32 @@ static const cfg_field_t FIELDS[] = {
     {.key = "lowpwr", .type = CFG_BOOL, .ptr = &g_set.low_power, .def = DEF_LOW_POWER, .group = G_NET,
      .label = "WiFi-energiebesparing (voeding uit de P1-poort)",
      .help = "Lager gemiddeld stroomverbruik, maar tot ~100 ms extra vertraging."},
+    {.key = "radio", .type = CFG_BOOL, .ptr = &g_set.radio, .def = DEF_RADIO, .group = G_LINK,
+     .label = "Radio (CC1101, 434 MHz)", .help = "Verstuurt elk telegram ook via de radio."},
+    {.key = "drate", .type = CFG_SEL, .ptr = &g_set.drate, .def = DEF_DRATE, .opts = OPT_DRATE, .group = G_LINK,
+     .flags = CFG_F_SUB, .label = "Datasnelheid (gelijk aan de P1-meterbrug)", .show = "radio=1",
+     .help = "Lager = meer bereik, langere zendtijd per pakket (limiet 10 % in de 433 MHz-band)."},
     {.key = "link", .type = CFG_SEL, .ptr = &g_set.link, .def = DEF_LINK, .opts = OPT_LINK, .group = G_LINK,
-     .label = "WiFi-route", .help = "Kies in de P1-meterbrug dezelfde route."},
+     .flags = CFG_F_RADIO, .label = "WiFi-route (gelijk aan de P1-meterbrug): verstuurt elk telegram ook via deze route"},
     {.key = "sa", .type = CFG_BOOL, .ptr = &g_set.standalone, .def = DEF_STANDALONE, .group = G_LINK,
-     .label = "ESP-NOW zonder WiFi-verbinding (vast kanaal)", .show = "link=1",
+     .flags = CFG_F_SUB, .label = "Zonder WiFi-verbinding (vast kanaal)", .show = "link=1",
      .help = "Niet met het accesspoint verbinden. Zender en meterbrug op hetzelfde vaste kanaal. "
              "De webpagina en logs zijn dan alleen bereikbaar via het onderhouds-AP."},
     {.key = "chan", .type = CFG_INT, .ptr = &g_set.channel, .def = CONFIG_P1Z_ESPNOW_CHANNEL, .min = 1, .max = 13,
-     .group = G_LINK, .label = "ESP-NOW-kanaal (gelijk aan de P1-meterbrug)", .show = "link=1&sa=1"},
+     .group = G_LINK, .flags = CFG_F_SUB, .label = "ESP-NOW-kanaal (gelijk aan de P1-meterbrug)",
+     .show = "link=1&sa=1"},
     {.key = "ap", .type = CFG_BOOL, .ptr = &g_set.maint_ap, .def = DEF_MAINT_AP, .group = G_LINK,
-     .label = "Onderhouds-AP altijd aan", .show = "link=1&sa=1",
+     .flags = CFG_F_SUB, .label = "Onderhouds-AP altijd aan", .show = "link=1&sa=1",
      .help = "Open netwerk <hostnaam>, webpagina en logs op 192.168.4.1. Uit: knop 2 tot 5 s "
              "vasthouden zet het 30 minuten aan."},
-    {.key = "radio", .type = CFG_BOOL, .ptr = &g_set.radio, .def = DEF_RADIO, .group = G_LINK,
-     .label = "CC1101-radio (434 MHz) gebruiken"},
-    {.key = "drate", .type = CFG_SEL, .ptr = &g_set.drate, .def = DEF_DRATE, .opts = OPT_DRATE, .group = G_LINK,
-     .label = "CC1101-datasnelheid (gelijk aan de P1-meterbrug)", .show = "radio=1",
-     .help = "Lager = meer bereik, langere zendtijd per pakket (limiet 10 % in de 433 MHz-band)."},
     {.key = "mdns", .type = CFG_STR, .ptr = g_set.mdns_service, .def_s = CONFIG_P1Z_MDNS_SERVICE, .max = 23,
-     .flags = CFG_F_NONEMPTY, .group = G_LINK, .label = "mDNS-servicetype van de ontvangers", .show = "link=0"},
+     .flags = CFG_F_NONEMPTY | CFG_F_SUB, .group = G_LINK, .label = "mDNS-servicetype van de ontvangers",
+     .show = "link=0"},
     {.key = "dest", .type = CFG_STR, .ptr = g_set.static_dest, .def_s = CONFIG_P1Z_STATIC_DESTINATIONS, .max = 127,
-     .group = G_LINK, .label = "Vaste bestemmingen naast mDNS (IPv4, komma-gescheiden, :poort)", .show = "link=0",
-     .help = "Alleen nodig als mDNS niet werkt. Bijvoorbeeld 192.168.1.50 of 192.168.1.50:5005."},
+     .group = G_LINK, .flags = CFG_F_SUB, .label = "Vaste bestemmingen naast mDNS (IPv4, komma-gescheiden, :poort)",
+     .show = "link=0", .help = "Alleen nodig als mDNS niet werkt. Bijvoorbeeld 192.168.1.50 of 192.168.1.50:5005."},
     {.key = "udp_port", .type = CFG_INT, .ptr = &g_set.udp_port, .def = CONFIG_P1Z_UDP_PORT, .min = 1, .max = 65535,
-     .group = G_LINK, .label = "UDP-poort voor vaste bestemmingen", .show = "link=0"},
+     .group = G_LINK, .flags = CFG_F_SUB, .label = "UDP-poort voor vaste bestemmingen", .show = "link=0"},
     {.key = "invrx", .type = CFG_BOOL, .ptr = &g_set.invert_rx, .def = DEF_INVERT_RX, .group = G_P1,
      .label = "RX-signaal in de UART omdraaien",
      .help = "Het P1-signaal is geïnverteerd. Met de BS170-niveauomzetter: uit (de BS170 draait het al "

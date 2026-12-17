@@ -16,14 +16,14 @@ slimme meter --P1 (RJ12)--> P1-zender (XIAO S3) --CC1101 434 MHz (aan/uit)------
 
 Op de webpagina (Instellingen) kies je; de standaard komt uit menuconfig (menu "P1-zender"):
 
-- **"CC1101-radio (434 MHz) gebruiken"**: aan of uit. Pinnen en frequentie staan in `main/radio_config.h`.
-- **"WiFi-methode naar de ontvangers"**: precies één van
+- **"Radio (CC1101, 434 MHz)"**: aan of uit (vinkje). Pinnen en frequentie staan in `main/radio_config.h`.
+- **"WiFi-route"**: precies één van (keuzerondjes)
   - **UDP**: het volledige DSMR-telegram, onversleuteld, naar de ontvangers die via mDNS gevonden
     worden. Andere ontvangers (bv. een zonneboiler-controller) kunnen dit ook gebruiken.
   - **ESP-NOW**: hetzelfde versleutelde pakket van 57 bytes als de radio (AES-128-CCM, zelfde
     sleutel), als broadcast. Er is geen router-verkeer, geen IP-adres en geen mDNS nodig.
 
-Kies in de P1-zender en de P1-meterbrug **dezelfde** WiFi-methode.
+Kies in de P1-zender en de P1-meterbrug **dezelfde** WiFi-route.
 
 Gaan radio en ESP-NOW allebei aan, dan verstuurt de zender elk pakket één keer versleuteld over
 beide routes. De meterbrug gebruikt het exemplaar dat het eerst binnenkomt en ziet het tweede als
@@ -34,7 +34,7 @@ ESP-NOW-aandachtspunten:
 - ESP-NOW zendt op het WiFi-kanaal van het accesspoint waarmee het apparaat verbonden is. Zender en
   meterbrug moeten dus met **hetzelfde accesspoint** (of in elk geval hetzelfde kanaal) verbonden
   zijn. Bij een mesh met verschillende kanalen per accesspoint werkt het niet betrouwbaar.
-- **Zonder WiFi** ("ESP-NOW zonder WiFi-verbinding (vast kanaal)"): het apparaat verbindt met geen
+- **Zonder WiFi** ("Zonder WiFi-verbinding (vast kanaal)", onder ESP-NOW): het apparaat verbindt met geen
   enkel accesspoint en ESP-NOW gebruikt het ingestelde kanaal (1-13). Zet dit **aan beide kanten**
   aan, met **hetzelfde kanaal**. Een mengvorm (één kant op WiFi, de andere op een vast kanaal) werkt
   alleen zolang de router op dat kanaal blijft, en veel routers wisselen automatisch van kanaal.
@@ -61,7 +61,8 @@ IP-adres, zie de log). Drie tabbladen:
 - **Instellingen**: alle keuzes die geen pin zijn (route, radio, datasnelheid, kanaal, ...). "Opslaan
   en herstarten" bewaart ze in NVS en herstart; ongeldige waarden worden geweigerd en er wordt dan
   niets opgeslagen. Velden die bij de huidige keuze niet gelden, zijn verborgen.
-- **Systeem**: firmware bijwerken, ander WiFi-netwerk instellen, herstarten, en "Instellingen naar
+  Onder Netwerk staat ook het blok WiFi-netwerk: zoeken en verbinden, dat werkt direct, zonder herstart.
+- **Systeem**: firmware bijwerken, herstarten, en "Instellingen naar
   standaard".
 
 **menuconfig levert alleen nog de standaardwaarden.** Wat op de webpagina is opgeslagen gaat voor;
@@ -194,8 +195,8 @@ P1-meterbrug en SessyPilot).
    `P1-Setup` gaat een minuut later uit; je telefoon kan het al eerder kwijtraken, omdat het
    netwerk bij het verbinden naar het kanaal van je thuisnetwerk gaat.
 
-Een ander netwerk kiezen kan later ook op de pagina (tab Systeem, blok WiFi-netwerk). Staat
-"ESP-NOW zonder WiFi-verbinding" aan, dan zet verbinden die vanzelf uit.
+Een ander netwerk kiezen kan later ook op de pagina (tab Instellingen, blok WiFi-netwerk onder Netwerk). Staat
+bij ESP-NOW "Zonder WiFi-verbinding" aan, dan zet verbinden die vanzelf uit.
 
 Geen toegang meer tot de pagina: **houd knop "0" 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
 de zender start opnieuw in setup-modus. Knop "0" is de knop op de print (GPIO6), niet de

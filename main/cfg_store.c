@@ -97,6 +97,8 @@ cJSON *cfg_to_json(const cfg_table_t *t)
         if (f->show) cJSON_AddStringToObject(o, "s", f->show);
         if (f->type == CFG_INT && (f->flags & CFG_F_SLIDER)) cJSON_AddNumberToObject(o, "sl", 1);
         if (f->flags & CFG_F_LIVE) cJSON_AddNumberToObject(o, "lv", 1);
+        if (f->type == CFG_SEL && (f->flags & CFG_F_RADIO)) cJSON_AddNumberToObject(o, "rb", 1);
+        if (f->flags & CFG_F_SUB) cJSON_AddNumberToObject(o, "sub", 1);
         if (f->type == CFG_STR) {
             cJSON_AddStringToObject(o, "v", (const char *)f->ptr);
             cJSON_AddNumberToObject(o, "max", f->max);

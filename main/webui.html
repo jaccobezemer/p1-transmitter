@@ -16,12 +16,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:3px 0;vertical-align:top}td:last-child{text-align:right;color:#fff;padding-left:10px}
 label{display:block;font-size:13px;color:#aaa;margin:10px 0 4px}
 input,select{width:100%;box-sizing:border-box;background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:8px;font-size:14px}
-input[type=checkbox]{width:auto;margin:0 8px 0 0}
+input[type=checkbox],input[type=radio]{width:auto;margin:0 8px 0 0}
 input[type=file]{margin-top:10px}
 input[type=range]{padding:0;border:0;background:none;accent-color:#3DDC84;height:28px}
 .rv{color:#fff;font-weight:600}
 .chk{display:flex;align-items:center;color:#ddd;font-size:14px;margin-top:12px}
 .help{font-size:12px;color:#888;margin-top:4px}
+.sub{margin-left:26px}
 .btn{background:#4CAF50;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer;margin:12px 6px 0 0}
 .btn:disabled{opacity:.5}.btn.red{background:#c62828}.btn.gray{background:#555}
 .msg{margin-top:8px;font-size:14px;min-height:1em}.ok{color:#3DDC84}.err{color:#ff6b6b}
@@ -39,6 +40,17 @@ a{color:#3DDC84}
 <section id="st" class="on"><div class="msg" id="amsg"></div><div id="groups"><div class="card">Laden...</div></div></section>
 
 <section id="set">
+<div class="card" id="wcard"><h2>WiFi-netwerk</h2>
+<div class="help" id="wcur"></div>
+<button class="btn gray" id="wscan">Netwerken zoeken</button>
+<div id="wlist"></div>
+<label for="ssid">WiFi-naam</label><input id="ssid" maxlength="32" placeholder="kies hierboven of typ de naam">
+<label for="pass">Wachtwoord</label><input id="pass" type="password" maxlength="64" placeholder="leeg = open netwerk">
+<button class="btn" id="wsave">Verbinden</button><div class="msg" id="wmsg"></div>
+<div class="help">Het apparaat verbindt meteen, zonder herstart. Pas als het lukt, worden de gegevens bewaard; lukt het niet,
+dan zie je hier waarom en blijft alles zoals het was. Staat bij ESP-NOW "Zonder WiFi-verbinding" aan, dan zet verbinden die uit.
+Ben je verbonden met het netwerk van het apparaat zelf, dan kan je telefoon dat tijdens het verbinden even kwijtraken:
+het nieuwe adres staat dan hieronder (verbind opnieuw) of op het scherm / in de log.</div></div>
 <form id="f" onsubmit="return false"></form>
 <div class="card"><button class="btn" id="save">Opslaan en herstarten</button><div class="msg" id="smsg"></div>
 <div class="help">Wijzigingen gelden na de herstart, behalve die met "werkt direct": die worden meteen toegepast en bewaard.
@@ -51,18 +63,6 @@ Instellingen die hier niet staan (pinnen) komen uit menuconfig.</div></div>
 Na het uploaden herstart het apparaat. Loopt de nieuwe firmware in de eerste minuut vast, dan gaat het vanzelf terug naar de vorige.</div>
 <input type="file" id="fw" accept=".bin"><button class="btn" id="up">Uploaden</button>
 <div class="bar" id="bar"><div id="fill"></div></div><div class="msg" id="umsg"></div></div>
-
-<div class="card" id="wcard"><h2>WiFi-netwerk</h2>
-<div class="help" id="wcur"></div>
-<button class="btn gray" id="wscan">Netwerken zoeken</button>
-<div id="wlist"></div>
-<label for="ssid">WiFi-naam</label><input id="ssid" maxlength="32" placeholder="kies hierboven of typ de naam">
-<label for="pass">Wachtwoord</label><input id="pass" type="password" maxlength="64" placeholder="leeg = open netwerk">
-<button class="btn" id="wsave">Verbinden</button><div class="msg" id="wmsg"></div>
-<div class="help">Het apparaat verbindt meteen, zonder herstart. Pas als het lukt, worden de gegevens bewaard; lukt het niet,
-dan zie je hier waarom en blijft alles zoals het was. Staat "ESP-NOW zonder WiFi-verbinding" aan, dan zet verbinden die uit.
-Ben je verbonden met het netwerk van het apparaat zelf, dan kan je telefoon dat tijdens het verbinden even kwijtraken:
-het nieuwe adres staat dan hieronder (verbind opnieuw) of op het scherm / in de log.</div></div>
 
 <div class="card"><h2>Herstarten</h2>
 <button class="btn gray" id="rst">Herstarten</button><button class="btn red" id="def">Instellingen naar standaard</button>
@@ -99,7 +99,9 @@ $('groups').onclick=async e=>{
   b.disabled=true;await post('/api/action',{a:b.dataset.a},'amsg');status();
 };
 
-function val(f){const e=$('c_'+f.k);return f.t=='bool'?(e.checked?1:0):f.t=='str'?e.value:parseInt(e.value,10);}
+function val(f){
+  if(f.rb){const r=document.querySelector('input[name="c_'+f.k+'"]:checked');return r?parseInt(r.value,10):NaN;}
+  const e=$('c_'+f.k);return f.t=='bool'?(e.checked?1:0):f.t=='str'?e.value:parseInt(e.value,10);}
 // show condition "a=1&b=0": every named field visible and equal to the value
 function vis(){
   F.forEach(f=>{
@@ -116,14 +118,15 @@ async function loadSet(){
     let h='',g=null;
     F.forEach(f=>{
       if(f.g!==g){if(g!==null)h+='</div>';g=f.g;h+='<div class="card"><h2>'+esc(g)+'</h2>';}
-      h+='<div id="w_'+f.k+'">';
+      h+='<div id="w_'+f.k+'"'+(f.sub?' class="sub"':'')+'>';
       if(f.t=='bool')h+='<label class="chk"><input type="checkbox" id="c_'+f.k+'"'+(f.v?' checked':'')+'>'+esc(f.l)+'</label>';
       else if(f.t=='int'&&f.sl){
         h+='<label for="c_'+f.k+'">'+esc(f.l)+': <span class="rv" id="r_'+f.k+'">'+f.v+'</span></label>'+
           '<input type="range" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
       }else{
         h+='<label for="c_'+f.k+'">'+esc(f.l)+'</label>';
-        if(f.t=='sel')h+='<select id="c_'+f.k+'">'+f.o.map((o,i)=>'<option value="'+i+'"'+(i==f.v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+        if(f.t=='sel'&&f.rb)h+=f.o.map((o,i)=>'<label class="chk"><input type="radio" name="c_'+f.k+'" value="'+i+'"'+(i==f.v?' checked':'')+'>'+esc(o)+'</label>').join('');
+        else if(f.t=='sel')h+='<select id="c_'+f.k+'">'+f.o.map((o,i)=>'<option value="'+i+'"'+(i==f.v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
         else if(f.t=='int')h+='<input type="number" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
         else h+='<input id="c_'+f.k+'" maxlength="'+f.max+'" value="'+esc(f.v)+'">';
       }
@@ -132,7 +135,11 @@ async function loadSet(){
       h+='</div>';
     });
     if(g!==null)h+='</div>';
-    $('f').innerHTML=h;$('f').onchange=vis;$('f').oninput=vis;vis();
+    // the WiFi card (fixed markup, connects at once) goes right after the Netwerk group
+    $('set').insertBefore($('wcard'),$('f'));
+    $('f').innerHTML=h;
+    const net=[...$('f').querySelectorAll('.card')].find(c=>c.firstChild&&c.firstChild.textContent=='Netwerk');
+    if(net)net.after($('wcard'));$('f').onchange=vis;$('f').oninput=vis;vis();
     F.forEach(f=>{
       const e=$('c_'+f.k);
       if(f.sl)e.addEventListener('input',()=>{$('r_'+f.k).textContent=e.value;});
@@ -229,7 +236,7 @@ $('wsave').onclick=async()=>{
   },1000);
 };
 (async()=>{const d=await wget();if(!d)return;wcur(d);
-  if(d.setup&&!d.cur){tab('sys');$('wcard').scrollIntoView();wscan();}})();
+  if(d.setup&&!d.cur){tab('set');$('wcard').scrollIntoView();wscan();}})();
 $('rst').onclick=async()=>{if(await post('/api/restart',null,'xmsg'))back('xmsg');};
 $('def').onclick=async()=>{
   if(confirm('Alle instellingen terug naar de standaardwaarden uit menuconfig?')&&await post('/api/settings/reset',null,'xmsg'))back('xmsg');
