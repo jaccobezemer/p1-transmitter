@@ -74,6 +74,10 @@ EasyEDA-project Smart-DSMR-Splitter, de behuizing is nagemeten:
 - RJ12-pinnen: pin 2 Data Request, 3 Data GND, 5 Data (zoals in de hoofd-README). Gebruik een
   rechte (1-op-1) kabel.
 
+## Behuizing
+
+Een printbare behuizing (OpenSCAD en STL) staat in [`behuizing/`](behuizing/README.md).
+
 ## Firmware
 
 De firmware is aangepast aan deze print: `main/radio_config.h` (SCK 8, MOSI 7, MISO 9, CSN 44),
