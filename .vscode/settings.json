@@ -13,7 +13,7 @@
       "--compile-commands-dir=c:\\Users\\jacco\\Documents\\ESP\\p1-zender\\build"
     ],
     "idf.flashType": "UART",
-    "idf.port": "COM6",
-    "idf.monitorPort": "COM6",
+    "idf.port": "COM7",
+    "idf.monitorPort": "COM7",
     "idf.monitorNoReset": true
 }
