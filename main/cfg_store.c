@@ -100,7 +100,12 @@ cJSON *cfg_to_json(const cfg_table_t *t)
         if (f->type == CFG_SEL && (f->flags & CFG_F_RADIO)) cJSON_AddNumberToObject(o, "rb", 1);
         if (f->flags & CFG_F_SUB) cJSON_AddNumberToObject(o, "sub", 1);
         if (f->type == CFG_STR) {
-            cJSON_AddStringToObject(o, "v", (const char *)f->ptr);
+            if (f->flags & CFG_F_SECRET) {
+                cJSON_AddStringToObject(o, "v", "");
+                cJSON_AddNumberToObject(o, "pw", ((const char *)f->ptr)[0] ? 2 : 1);   // 2 = one is stored
+            } else {
+                cJSON_AddStringToObject(o, "v", (const char *)f->ptr);
+            }
             cJSON_AddNumberToObject(o, "max", f->max);
         } else {
             cJSON_AddNumberToObject(o, "v", *(const int32_t *)f->ptr);
@@ -175,6 +180,7 @@ bool cfg_save_json(const cfg_table_t *t, const cJSON *obj, char *msg, size_t msg
         const cJSON *j = cJSON_GetObjectItemCaseSensitive(obj, f->key);
         if (!j) continue;
         if (f->type == CFG_STR) {
+            if ((f->flags & CFG_F_SECRET) && j->valuestring[0] == '\0') continue;   // left empty: keep
             err = nvs_set_str(h, f->key, j->valuestring);
         } else {
             int32_t v = 0;

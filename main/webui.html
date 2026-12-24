@@ -128,6 +128,7 @@ async function loadSet(){
         if(f.t=='sel'&&f.rb)h+=f.o.map((o,i)=>'<label class="chk"><input type="radio" name="c_'+f.k+'" value="'+i+'"'+(i==f.v?' checked':'')+'>'+esc(o)+'</label>').join('');
         else if(f.t=='sel')h+='<select id="c_'+f.k+'">'+f.o.map((o,i)=>'<option value="'+i+'"'+(i==f.v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
         else if(f.t=='int')h+='<input type="number" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
+        else if(f.pw)h+='<input type="password" id="c_'+f.k+'" maxlength="'+f.max+'" autocomplete="new-password" placeholder="'+(f.pw==2?'(bewaard, leeg laten = niet wijzigen)':'')+'">';
         else h+='<input id="c_'+f.k+'" maxlength="'+f.max+'" value="'+esc(f.v)+'">';
       }
       if(f.h)h+='<div class="help">'+esc(f.h)+'</div>';

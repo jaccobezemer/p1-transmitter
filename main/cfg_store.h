@@ -23,6 +23,7 @@ typedef enum {
 #define CFG_F_LIVE     0x08   // applied at once, without a restart (webui_cfg_t.live does the work)
 #define CFG_F_RADIO    0x10   // CFG_SEL: radio buttons on the web page instead of a drop-down list
 #define CFG_F_SUB      0x20   // indented on the web page: belongs to the field above it
+#define CFG_F_SECRET   0x40   // CFG_STR: password; never sent to the web page, saving it empty keeps the old one
 
 typedef struct {
     const char *key;           // NVS and JSON key, at most 15 characters
