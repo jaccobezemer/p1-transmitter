@@ -1,4 +1,4 @@
-idf_component_register(SRCS "main.c" "dsmr.c" "p1_framer.c" "wifi_setup.c" "cc1101.c" "p1_radio.c" "fake_p1.c" "log_net.c" "radio_crypt.c"
+idf_component_register(SRCS "main.c" "dsmr.c" "p1_framer.c" "wifi_setup.c" "cc1101.c" "p1_radio.c" "log_net.c" "radio_crypt.c"
                             "settings.c" "cfg_store.c" "webui.c" "maint_ap.c"
                        INCLUDE_DIRS "."
                        EMBED_TXTFILES "webui.html"

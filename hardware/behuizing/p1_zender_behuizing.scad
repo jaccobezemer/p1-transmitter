@@ -125,9 +125,6 @@ module deksel() {
         translate([sw[0], sw[1], 0]) cylinder(d = knop_d + 0.5, h = 100);
         translate([led[0], led[1], 0]) cylinder(d = led_d, h = 100);
         openingen();
-        // ventilatie boven de XIAO
-        for (i = [0:4]) translate([18.5 + i*3.4, 14, top - dak - 1])
-            linear_extrude(dak + 2) hull() { circle(0.9); translate([0, 12]) circle(0.9); }
         // opschrift, leesbaar met de antenne omhoog
         translate([46, 16, top - 0.4]) rotate([0, 0, 180]) linear_extrude(1)
             text("P1", size = 9, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");

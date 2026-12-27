@@ -43,7 +43,7 @@ ESP-NOW-aandachtspunten:
   - **Onderhouds-AP** (standaard altijd aan): de zender opent een eigen open netwerk met de
     hostnaam als naam (standaard "p1-zender") op het ESP-NOW-kanaal. Verbind daarmee: webpagina op
     http://192.168.4.1, logs met `python tools/netlog.py 192.168.4.1`. Staat "altijd aan" uit, dan
-    zet **knop "0" 2 tot 5 s vasthouden en loslaten** het AP 30 minuten aan. De logs worden in RAM
+    zet **de knop 2 tot 5 s vasthouden en loslaten** het AP 30 minuten aan. De logs worden in RAM
     bijgehouden: zet je het AP later aan, dan zie je ook de geschiedenis van de huidige run.
 - In setup-modus (SoftAP) staat ESP-NOW uit; de radio werkt dan wel.
 - Een broadcast heeft geen bevestiging en wordt niet herhaald. Er komt elke seconde een nieuw pakket
@@ -81,7 +81,7 @@ vast of herstart hij, dan start de bootloader weer de vorige versie. Na 60 s wor
 **onderhouds-AP**: een open netwerk met de hostnaam als naam, op het ESP-NOW-kanaal, adres
 **http://192.168.4.1**; een telefoon opent de pagina vanzelf als "inlogpagina", net als bij het
 setup-netwerk. ESP-NOW blijft daarbij gewoon werken. Het AP staat altijd aan of alleen
-op verzoek (instelling "Onderhouds-AP altijd aan"); op verzoek: knop "0" 2 tot 5 s vasthouden en loslaten. Het gaat na 30 minuten
+op verzoek (instelling "Onderhouds-AP altijd aan"); op verzoek: de knop 2 tot 5 s vasthouden en loslaten. Het gaat na 30 minuten
 vanzelf uit. Herstart je vanaf de webpagina (ook na een update), dan komt het AP na de herstart
 eenmalig terug, zodat de pagina het apparaat terugvindt.
 
@@ -198,9 +198,10 @@ P1-meterbrug en SessyPilot).
 Een ander netwerk kiezen kan later ook op de pagina (tab Instellingen, blok WiFi-netwerk onder Netwerk). Staat
 bij ESP-NOW "Zonder WiFi-verbinding" aan, dan zet verbinden die vanzelf uit.
 
-Geen toegang meer tot de pagina: **houd knop "0" 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
-de zender start opnieuw in setup-modus. Knop "0" is de knop op de print (GPIO6), niet de
-BOOT-knop van de XIAO; die zet de chip bij het aanzetten in downloadmodus.
+Geen toegang meer tot de pagina: **houd de knop 5 s ingedrukt** (na het opstarten); de gegevens worden gewist en
+de zender start opnieuw in setup-modus. Er zijn twee knoppen die hetzelfde doen: SW1 op de print
+(GPIO6, via de behuizing) en BOOT op de XIAO (GPIO0). Alleen BOOT ingedrukt houden *tijdens* het
+aanzetten zet de chip in downloadmodus. In de log staat welke knop is ingedrukt.
 
 ## Status-led (GPIO43)
 
@@ -210,7 +211,7 @@ BOOT-knop van de XIAO; die zet de chip bij het aanzetten in downloadmodus.
 | langzaam knipperen (1x/s) | geen WiFi-verbinding |
 | kort flitsje elke 2 s | WiFi ok, nog geen ontvanger gevonden via mDNS |
 | aan, kort uit bij elk telegram | telegrammen worden verstuurd (radio, of WiFi met ontvanger) |
-| uit zolang knop "0" > 2 s ingedrukt is | nu loslaten: onderhouds-AP aan/uit |
+| uit zolang de knop > 2 s ingedrukt is | nu loslaten: onderhouds-AP aan/uit |
 | 5 snelle flitsen | onderhouds-AP is aangezet |
 | 1 lange flits (1 s) | onderhouds-AP is uitgezet |
 
@@ -345,27 +346,10 @@ idf.py -p COM4 coredump-info
 - De mDNS-component (`espressif/mdns`) wordt bij de eerste `idf.py build` automatisch
   gedownload via `main/idf_component.yml`.
 
-## Testmodus: nep-P1-data (zonder meter)
-
-Om de hele keten te testen zonder slimme meter: **druk kort op knop "0"** (korter dan 2 s), of
-klik op de webpagina (tabblad Status, blok P1-meter) op **"Testmodus starten"**. De zender maakt dan elke seconde een echt DSMR 5-telegram met geldige CRC en stuurt het door
-precies hetzelfde pad als meterdata (parser, CC1101-radio en UDP).
-
-- Het netto vermogen loopt in 2 minuten heen en weer tussen ongeveer **-2100 W** (teruglevering)
-  en **+900 W** (afname), met waarden per fase, spanningen en oplopende kWh-standen.
-- Nog een korte druk, of "Testmodus stoppen" op de webpagina, zet hem uit. Na een herstart staat hij altijd uit (niet opgeslagen).
-- Komt er echte P1-data van de meter binnen, dan gaat de testmodus vanzelf en definitief uit.
-- In de log staat elke 10 s `TESTMODUS: nep-P1-data`.
-- **Let op:** zit de P1-meterbrug aan de omvormer, dan regelt de omvormer op deze nepwaarden.
-  Test de keten dus zonder omvormer, of reken erop dat hij in die tijd afknijpt en weer opregelt.
-- Knop "0" 5 s vasthouden blijft: WiFi-gegevens wissen.
-- Knop "0" 2 tot 5 s vasthouden en loslaten: onderhouds-AP aan/uit (alleen zonder WiFi-verbinding).
-
 ## Testen
 
 - Op de pc: `gcc -Imain test/test_framer.c main/p1_framer.c main/dsmr.c -lm && ./a.out`
 - Radiopakket: `gcc -Imain test/test_radio.c main/p1_radio.c main/dsmr.c -lm && ./a.out`
-- Nep-telegrammen: `gcc -Imain test/test_fake.c main/fake_p1.c main/p1_framer.c main/dsmr.c -lm && ./a.out`
 - Op de meter: de console moet `telegrammen ok` elke seconde met 1 zien oplopen, met
   `CRC-fout 0`. Op de P1-meterbrug moet `telegrammen ok` even snel oplopen.
 
@@ -380,7 +364,6 @@ precies hetzelfde pad als meterdata (parser, CC1101-radio en UDP).
 - `main/radio_crypt.c/.h`: AES-128-CCM van het radiopakket (zelfde bestanden in beide projecten)
 - `main/radio_key.h`: gedeelde sleutel (gegenereerd, privé houden)
 - `tools/make_radio_key.py`: maakt de sleutel voor beide projecten
-- `main/fake_p1.c/.h`: nep-DSMR-telegrammen voor de testmodus
 - `main/log_net.c/.h`: logs via TCP-poort 23 (ringbuffer met geschiedenis)
 - `tools/netlog.py`: logs lezen op de pc, met automatisch opnieuw verbinden en crash-adressen vertalen
 - `partitions.csv`: nvs, 2x app (OTA via de webpagina), otadata, coredump

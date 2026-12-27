@@ -37,7 +37,7 @@ zijn, anders komt hij te dicht bij de print. Schroef eerst de print in de bak en
 
 ## In elkaar zetten
 
-1. Plak de WiFi-antenne van de XIAO aan de binnenkant van het deksel, niet over de ventilatiesleuven.
+1. Plak de WiFi-antenne van de XIAO aan de binnenkant van het deksel.
 2. Laat de print van bovenaf in de bak zakken en schroef hem vast met 4 zelftappende schroeven
    M2,6 × 6 mm. Langer dan 8 mm raakt de bodem.
 3. Steek het knopje van binnenuit in het deksel, met het flensje naar de print.

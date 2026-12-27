@@ -34,7 +34,6 @@
 
 #include "cc1101.h"
 #include "dsmr.h"
-#include "fake_p1.h"
 #include "log_net.h"
 #include "maint_ap.h"
 #include "p1_framer.h"
@@ -68,9 +67,6 @@ static bool s_setup_mode = false;      // no WiFi credentials: SoftAP + web form
 static bool s_radio_ok = false;        // CC1101 found and configured
 static bool s_espnow_ok = false;       // ESP-NOW initialised (WiFi method ESP-NOW)
 static bool s_crypt_ok = false;        // boot counter + AES ready (radio and ESP-NOW)
-static volatile bool s_fake_on = false; // test mode: fake P1 telegrams (RAM only, off after reboot)
-static volatile bool s_real_seen = false; // a real telegram arrived from the meter since boot
-static SemaphoreHandle_t s_proc_lock;   // process_telegram() is called from the UART and the fake task
 static QueueHandle_t s_radio_q;         // 1 slot, overwritten: always the newest packet
 
 static struct {
@@ -428,7 +424,7 @@ static void espnow_setup(void)
 // drops the second copy as a duplicate (same boot/counter).
 static void link_send_values(const dsmr_values_t *d)
 {
-    // Called under s_proc_lock only, so the counter and the AES context have one user.
+    // Called from the P1 task only, so the counter and the AES context have one user.
     static uint32_t ctr = 0;
     bool radio = s_radio_ok;
     // with WiFi: only when connected, i.e. on the access point's channel
@@ -455,12 +451,10 @@ static void link_send_values(const dsmr_values_t *d)
 static void process_telegram(const char *tg, size_t len, bool with_crc)
 {
     if (len > P1_FRAMER_MAX) return;
-    xSemaphoreTake(s_proc_lock, portMAX_DELAY);
     dsmr_values_t d;
     dsmr_result_t r = dsmr_parse(tg, len, with_crc, &d);
     if (r == DSMR_ERR_CRC) {
         s_stats.crc_err++;
-        xSemaphoreGive(s_proc_lock);
         return;
     }
     s_stats.ok++;
@@ -476,51 +470,6 @@ static void process_telegram(const char *tg, size_t len, bool with_crc)
         out[len + 1] = '\n';
         send_telegram(out, len + 2);       // UDP: the telegram unchanged
     }
-    xSemaphoreGive(s_proc_lock);
-}
-
-// ------------------------------------------------------------------ test mode: fake P1 data
-// Short press on the button toggles it. Never stored: after a reboot it is off. As soon as a real
-// telegram arrives from the meter, test mode switches itself off for good (until reboot).
-static void fake_task(void *arg)
-{
-    (void)arg;
-    static fake_p1_t fk;
-    static char tg[1024];
-    fake_p1_init(&fk);
-    uint32_t t = 0;
-    for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-        if (!s_fake_on) continue;
-        if (s_real_seen) {
-            s_fake_on = false;
-            ESP_LOGW(TAG, "Echte P1-data ontvangen: testmodus uitgeschakeld");
-            continue;
-        }
-        size_t n = fake_p1_make(&fk, t++, tg, sizeof(tg));
-        // strip the trailing CR/LF: process_telegram() adds it again for UDP
-        while (n > 0 && (tg[n - 1] == '\r' || tg[n - 1] == '\n')) n--;
-        if (n > 0) process_telegram(tg, n, true);
-    }
-}
-
-// Switch test mode on or off (button and web page). False when real P1 data blocks it.
-static bool fake_set(bool on)
-{
-    if (on && s_real_seen) {
-        ESP_LOGW(TAG, "Testmodus niet mogelijk: er komt echte P1-data binnen");
-        return false;
-    }
-    if (on != s_fake_on) {
-        s_fake_on = on;
-        ESP_LOGW(TAG, "Testmodus (nep-P1-data) %s", on ? "AAN" : "uit");
-    }
-    return true;
-}
-
-static void fake_toggle(void)
-{
-    fake_set(!s_fake_on);
 }
 
 // ------------------------------------------------------------------ P1 UART
@@ -558,8 +507,6 @@ static void p1_task(void *arg)
         int n = uart_read_bytes(port, chunk, sizeof(chunk), pdMS_TO_TICKS(20));
         for (int i = 0; i < n; i++) {
             if (!p1_framer_feed(&f, (char)chunk[i], with_crc)) continue;
-            s_real_seen = true;                    // ends test mode (see fake_task)
-            if (s_fake_on) continue;               // do not mix with fake data in the same second
             process_telegram(f.buf, f.len, with_crc);
         }
         s_stats.overflow = f.overflows;
@@ -575,13 +522,15 @@ static void p1_task(void *arg)
 //   button held 2..5 s             off (release now for the maintenance AP)
 //   maintenance AP switched on     5 fast flashes (confirmation), then the normal pattern
 //   maintenance AP switched off    1 long flash (1 s)
-// Button (XIAO board: D5 = GPIO6, to GND, internal pull-up, active low):
-//   short press (< 2 s)          test mode (fake P1 data) on/off
+// Buttons, both do the same (to GND, internal pull-up, active low): SW1 on the board (D5 = GPIO6) and
+// the BOOT button of the XIAO (GPIO0). Holding BOOT while powering up still gives download mode.
+//   short press (< 2 s)          nothing (only a line in the log)
 //   held 2..5 s, then released   maintenance AP on/off (only with ESP-NOW without WiFi connection)
 //   held 5 s                     forget WiFi credentials and restart
 #define LED_TICK_MS 50
 #define BUTTON_LONG_MS 5000
 #define BUTTON_AP_MS 2000
+#define BOOT_BUTTON_GPIO 0
 
 typedef enum { CONFIRM_NONE, CONFIRM_AP_ON, CONFIRM_AP_OFF } led_confirm_t;
 
@@ -604,6 +553,19 @@ static void led_set(int on)
     if (CONFIG_P1Z_LED_GPIO >= 0) gpio_set_level((gpio_num_t)CONFIG_P1Z_LED_GPIO, on);
 }
 
+static void button_init(int gpio)
+{
+    if (gpio < 0) return;
+    gpio_reset_pin((gpio_num_t)gpio);
+    gpio_set_direction((gpio_num_t)gpio, GPIO_MODE_INPUT);
+    gpio_set_pull_mode((gpio_num_t)gpio, GPIO_PULLUP_ONLY);
+}
+
+static bool button_down(int gpio)
+{
+    return gpio >= 0 && gpio_get_level((gpio_num_t)gpio) == 0;
+}
+
 static void led_task(void *arg)
 {
     (void)arg;
@@ -611,28 +573,25 @@ static void led_task(void *arg)
         gpio_reset_pin((gpio_num_t)CONFIG_P1Z_LED_GPIO);
         gpio_set_direction((gpio_num_t)CONFIG_P1Z_LED_GPIO, GPIO_MODE_OUTPUT);
     }
-    if (CONFIG_P1Z_BUTTON_GPIO >= 0) {
-        gpio_reset_pin((gpio_num_t)CONFIG_P1Z_BUTTON_GPIO);
-        gpio_set_direction((gpio_num_t)CONFIG_P1Z_BUTTON_GPIO, GPIO_MODE_INPUT);
-        gpio_set_pull_mode((gpio_num_t)CONFIG_P1Z_BUTTON_GPIO, GPIO_PULLUP_ONLY);
-    }
+    button_init(CONFIG_P1Z_BUTTON_GPIO);
+    button_init(BOOT_BUTTON_GPIO);
     uint32_t t = 0, held_ms = 0, last_sent = 0, confirm_ms = 0;
     led_confirm_t confirm = CONFIRM_NONE;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(LED_TICK_MS));
         t += LED_TICK_MS;
 
-        if (CONFIG_P1Z_BUTTON_GPIO >= 0 && gpio_get_level((gpio_num_t)CONFIG_P1Z_BUTTON_GPIO) == 0) {
+        const bool sw1 = button_down(CONFIG_P1Z_BUTTON_GPIO);
+        if (sw1 || button_down(BOOT_BUTTON_GPIO)) {
             held_ms += LED_TICK_MS;
+            if (held_ms == 100) ESP_LOGI(TAG, "Knop ingedrukt: %s", sw1 ? "SW1 op de print" : "BOOT op de XIAO");
             if (held_ms >= BUTTON_LONG_MS) {
                 led_set(0);
                 wifi_creds_erase_and_restart();
             }
         } else {
-            // released: a short press (100 ms .. 2 s) toggles the test mode, 2..5 s the maintenance AP
-            if (held_ms >= 100 && held_ms < BUTTON_AP_MS) {
-                fake_toggle();
-            } else if (held_ms >= BUTTON_AP_MS) {
+            // released after 2..5 s: the maintenance AP
+            if (held_ms >= BUTTON_AP_MS) {
                 if (set_standalone()) {
                     confirm = maint_ap_toggle() ? CONFIRM_AP_ON : CONFIRM_AP_OFF;
                     confirm_ms = 0;
@@ -696,7 +655,7 @@ static void status_task(void *arg)
         vTaskDelay(pdMS_TO_TICKS(10000));
         int64_t now = esp_timer_get_time();
         int64_t age = s_stats.last_us ? (now - s_stats.last_us) / 1000 : -1;
-        if (s_real_seen && !s_fake_on && age > SILENCE_RESTART_MS)
+        if (age > SILENCE_RESTART_MS)
             restart_because("al 2 minuten geen P1-telegram");
         if (!s_setup_mode && !set_standalone() && !s_have_ip) {
             if (noip_since == 0) noip_since = now;
@@ -705,7 +664,6 @@ static void status_task(void *arg)
         } else {
             noip_since = 0;
         }
-        if (s_fake_on) ESP_LOGW(TAG, "TESTMODUS: nep-P1-data (korte druk op knop 0 of webpagina = uit)");
         char wifi[96];
         if (g_set.link == LINK_UDP)
             snprintf(wifi, sizeof(wifi), "UDP verstuurd %" PRIu32 " fout %" PRIu32 " | ontvangers %d",
@@ -735,16 +693,8 @@ static void web_status(cJSON *groups)
     }
     webui_item(g, "Telegrammen ok / CRC-fout / te lang", "%lu / %lu / %lu", (unsigned long)s_stats.ok,
                (unsigned long)s_stats.crc_err, (unsigned long)s_stats.overflow);
-    webui_item(g, "Meter", "%s", g_set.dsmr_legacy ? "DSMR 2/3 (9600 7E1, RX geïnverteerd)"
-                                                   : "DSMR 4/5 (115200, RX geïnverteerd)");
-    if (s_fake_on) {
-        webui_item(g, "TESTMODUS", "nep-P1-data, elke seconde");
-        webui_button(g, "Testmodus stoppen", "test_off");
-    } else if (s_real_seen) {
-        webui_item(g, "Testmodus", "niet mogelijk: er komt echte P1-data binnen");
-    } else {
-        webui_button(g, "Testmodus starten (nep-P1-data)", "test_on");
-    }
+    webui_item(g, "Meter", "%s, RX %s", g_set.dsmr_legacy ? "DSMR 2/3 (9600 7E1)" : "DSMR 4/5 (115200)",
+               g_set.invert_rx ? "omgedraaid" : "niet omgedraaid");
 
     g = webui_group(groups, "Radio (CC1101)");
     if (!g_set.radio) {
@@ -787,22 +737,6 @@ static void web_status(cJSON *groups)
         webui_item(g, "ESP-NOW", "%s, verstuurd %lu, fout %lu", s_espnow_ok ? "aan" : "UIT",
                    (unsigned long)s_stats.espnow_sent, (unsigned long)s_stats.espnow_err);
     }
-}
-
-// Buttons on the status page (webui_button).
-static bool web_action(const char *name, char *msg, size_t len)
-{
-    if (strcmp(name, "test_on") == 0 || strcmp(name, "test_off") == 0) {
-        bool on = strcmp(name, "test_on") == 0;
-        if (!fake_set(on)) {
-            snprintf(msg, len, "Testmodus niet mogelijk: er komt echte P1-data binnen");
-            return false;
-        }
-        snprintf(msg, len, on ? "Testmodus aan: elke seconde een nep-telegram" : "Testmodus uit");
-        return true;
-    }
-    snprintf(msg, len, "Onbekende actie '%s'", name);
-    return false;
 }
 
 // After a crash: put the summary of the core dump (stored in flash) in the log, so it can be read
@@ -889,7 +823,6 @@ void app_main(void)
     ESP_ERROR_CHECK(err);
     webui_ota_boot_check();   // new firmware: confirm after 60 s, otherwise back to the previous one
     settings_load();          // menuconfig defaults + values from the web page (NVS)
-    s_proc_lock = xSemaphoreCreateMutex();
     s_dest_lock = xSemaphoreCreateMutex();
     if (g_set.link == LINK_UDP) add_static_destinations();
     crypt_setup();       // boot counter + AES, for the radio and ESP-NOW
@@ -901,12 +834,11 @@ void app_main(void)
     // Old and new project name: firmware of either may be uploaded (rename without USB).
     static const char *const ota_projects[] = {"p1_zender", "p1_udp_zender", NULL};
     static const webui_cfg_t web = {.title = "P1-zender", .cfg = &g_set_table, .status = web_status,
-                                    .action = web_action, .ota_projects = ota_projects};
+                                    .ota_projects = ota_projects};
     webui_start(&web);    // also on the setup AP and the maintenance AP (standalone)
     if (!s_setup_mode) net_services_start();
     // In setup mode the meter is still read and sent over the radio; the WiFi link is unavailable.
     xTaskCreate(p1_task, "p1", 6144, NULL, 10, NULL);
     xTaskCreate(led_task, "led", 3072, NULL, 3, NULL);
-    xTaskCreate(fake_task, "fake-p1", 4096, NULL, 4, NULL);
     xTaskCreate(status_task, "status", 3072, NULL, 2, NULL);
 }

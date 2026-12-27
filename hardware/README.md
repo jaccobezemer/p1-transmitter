@@ -28,7 +28,7 @@ verwijzen daar al naar.
 | R2 | 10 kΩ, 0805 | pull-up GPIO1 naar 3V3 |
 | R3 | 330 Ω, 0805 | led |
 | D2 | led 0805 | status-led |
-| SW1 | drukknop 6 × 6 mm | knop "0" (testmodus / onderhouds-AP / WiFi wissen) |
+| SW1 | drukknop 6 × 6 mm | knop (onderhouds-AP / WiFi wissen) |
 | H1–H4 | gat 2,9 mm voor M2,6 | geen koper |
 
 ## Voeding
