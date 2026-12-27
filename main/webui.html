@@ -2,36 +2,51 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>...</title>
 <style>
-body{font-family:system-ui,-apple-system,sans-serif;background:#1e1e1e;color:#ddd;margin:0;padding:12px}
+body{font-family:sans-serif;background:#1e1e1e;color:#ccc;margin:0;padding:16px}
+@media (max-width:600px){body{padding:8px}}
 main{max-width:640px;margin:auto}
-h1{color:#3DDC84;font-size:22px;margin:4px 0 2px}
-.ver{color:#888;font-size:12px;margin-bottom:12px}
-nav{display:flex;gap:6px;margin-bottom:12px}
-nav button{flex:1;background:#2a2a2a;color:#aaa;border:1px solid #444;border-radius:6px;padding:9px;font-size:14px;cursor:pointer}
+h1{color:#3DDC84;margin:4px 0}
+.ver{color:#666;font-size:13px;margin-bottom:16px}
+a{color:#3DDC84;text-decoration:none}
+nav{display:flex;gap:6px;margin-bottom:16px}
+nav button{flex:1;background:#2a2a2a;color:#aaa;border:1px solid #3a3a3a;border-radius:6px;padding:11px;font-size:15px;cursor:pointer}
 nav button.on{background:#3DDC84;color:#111;border-color:#3DDC84}
 section{display:none}section.on{display:block}
-.card{background:#2a2a2a;border-radius:10px;padding:12px 14px;margin-bottom:10px}
-h2{font-size:15px;color:#3DDC84;margin:0 0 8px}
+#set,#sys{max-width:480px;margin:auto}
+.card{background:#2a2a2a;border-radius:10px;padding:16px;margin:16px 0}
+h2{color:#3DDC84;font-size:18px;margin:0 0 6px;border-bottom:1px solid #3a3a3a;padding-bottom:8px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-td{padding:3px 0;vertical-align:top}td:last-child{text-align:right;color:#fff;padding-left:10px}
-label{display:block;font-size:13px;color:#aaa;margin:10px 0 4px}
-input,select{width:100%;box-sizing:border-box;background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:8px;font-size:14px}
-input[type=checkbox],input[type=radio]{width:auto;margin:0 8px 0 0}
-input[type=file]{margin-top:10px}
+tr{border-bottom:1px solid #333}tr:last-child{border-bottom:none}
+td{padding:7px 0;vertical-align:top;color:#888}td:last-child{text-align:right;color:#fff;font-weight:bold;padding-left:10px}
+/* settings: one collapsible block per group */
+details{background:#2a2a2a;border-radius:10px;margin:16px 0;overflow:hidden}
+details[open]{outline:1px solid #3a3a3a}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px}
+summary::-webkit-details-marker{display:none}
+.ic{font-size:18px;width:22px;text-align:center;flex-shrink:0}
+.hd{flex:1;min-width:0;color:#3DDC84;font-size:18px;font-weight:600}
+.chev{color:#888;font-size:13px;transition:transform .15s;flex-shrink:0}
+details[open] .chev{transform:rotate(90deg);color:#3DDC84}
+.bd{padding:0 16px 16px}
+.desc{color:#999;font-size:13px;margin:0 0 4px;line-height:1.5}
+label{display:block;color:#ddd;font-size:14px;font-weight:600;margin:14px 0 4px}
+.help{color:#888;font-size:12px;margin:0 0 6px;line-height:1.45}
+input,select{width:100%;box-sizing:border-box;background:#333;color:#fff;border:1px solid #555;border-radius:6px;padding:10px;font-size:16px;margin-bottom:4px}
+input[type=number]{font-size:18px}
+input[type=file]{margin:12px 0 0;font-size:14px}
 input[type=range]{padding:0;border:0;background:none;accent-color:#3DDC84;height:28px}
-.rv{color:#fff;font-weight:600}
-.chk{display:flex;align-items:center;color:#ddd;font-size:14px;margin-top:12px}
-.help{font-size:12px;color:#888;margin-top:4px}
-.sub{margin-left:26px}
-.btn{background:#4CAF50;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer;margin:12px 6px 0 0}
+.rv{color:#fff}
+.check{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:#fff;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:#3DDC84}
+.btn{display:block;width:100%;background:#4CAF50;color:#fff;border:0;border-radius:6px;padding:14px;font-size:16px;cursor:pointer;margin-top:12px}
 .btn:disabled{opacity:.5}.btn.red{background:#c62828}.btn.gray{background:#555}
-.msg{margin-top:8px;font-size:14px;min-height:1em}.ok{color:#3DDC84}.err{color:#ff6b6b}
-.bar{height:10px;background:#444;border-radius:5px;overflow:hidden;margin-top:10px;display:none}
+.msg{margin-top:8px;font-size:15px;text-align:center}.msg:empty{display:none}.ok{color:#3DDC84}.err{color:#ff6b6b}
+.foot{text-align:center;margin-top:14px}
+.bar{height:20px;background:#333;border-radius:10px;overflow:hidden;margin-top:16px;display:none}
 .bar div{height:100%;width:0;background:#ff9800}
-a{color:#3DDC84}
-.net{display:flex;justify-content:space-between;gap:10px;padding:9px 6px;border-bottom:1px solid #3a3a3a;cursor:pointer;font-size:14px}
-.net:hover,.net.sel{background:#353535}.net span:last-child{color:#aaa;white-space:nowrap}
-.banner{background:#2e4a36;border:1px solid #3DDC84;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px;display:none}
+.net{display:flex;justify-content:space-between;gap:10px;padding:10px 6px;border-bottom:1px solid #3a3a3a;cursor:pointer;font-size:14px}
+.net:hover,.net.sel{background:#353535}.net span:last-child{color:#888;white-space:nowrap}
+.banner{background:#2e4a36;border:1px solid #3DDC84;border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:14px;display:none}
 </style></head><body><main>
 <h1 id="ttl">...</h1><div class="ver" id="ver"></div>
 <div class="banner" id="banner">Dit apparaat is nog niet verbonden met je WiFi. Kies hieronder je netwerk en vul het wachtwoord in.</div>
@@ -40,21 +55,21 @@ a{color:#3DDC84}
 <section id="st" class="on"><div class="msg" id="amsg"></div><div id="groups"><div class="card">Laden...</div></div></section>
 
 <section id="set">
-<div class="card" id="wcard"><h2>WiFi-netwerk</h2>
-<div class="help" id="wcur"></div>
+<details id="wcard"><summary><span class="ic">&#x1F4F6;</span><span class="hd">WiFi-netwerk</span><span class="chev">&#9656;</span></summary><div class="bd">
+<p class="desc" id="wcur"></p>
 <button class="btn gray" id="wscan">Netwerken zoeken</button>
 <div id="wlist"></div>
 <label for="ssid">WiFi-naam</label><input id="ssid" maxlength="32" placeholder="kies hierboven of typ de naam">
 <label for="pass">Wachtwoord</label><input id="pass" type="password" maxlength="64" placeholder="leeg = open netwerk">
 <button class="btn" id="wsave">Verbinden</button><div class="msg" id="wmsg"></div>
-<div class="help">Het apparaat verbindt meteen, zonder herstart. Pas als het lukt, worden de gegevens bewaard; lukt het niet,
+<div class="help foot" style="text-align:left">Het apparaat verbindt meteen, zonder herstart. Pas als het lukt, worden de gegevens bewaard; lukt het niet,
 dan zie je hier waarom en blijft alles zoals het was. Staat bij ESP-NOW "Zonder WiFi-verbinding" aan, dan zet verbinden die uit.
 Ben je verbonden met het netwerk van het apparaat zelf, dan kan je telefoon dat tijdens het verbinden even kwijtraken:
-het nieuwe adres staat dan hieronder (verbind opnieuw) of op het scherm / in de log.</div></div>
+het nieuwe adres staat dan hierboven (verbind opnieuw) of op het scherm / in de log.</div></div></details>
 <form id="f" onsubmit="return false"></form>
-<div class="card"><button class="btn" id="save">Opslaan en herstarten</button><div class="msg" id="smsg"></div>
-<div class="help">Wijzigingen gelden na de herstart, behalve die met "werkt direct": die worden meteen toegepast en bewaard.
-Instellingen die hier niet staan (pinnen) komen uit menuconfig.</div></div>
+<button class="btn" id="save">Opslaan en herstarten</button><div class="msg" id="smsg"></div>
+<p class="desc foot">Wijzigingen gelden na de herstart, behalve die met "werkt direct": die worden meteen toegepast en bewaard.
+Instellingen die hier niet staan (pinnen) komen uit menuconfig.</p>
 </section>
 
 <section id="sys">
@@ -111,35 +126,51 @@ function vis(){
     $('w_'+f.k).style.display=ok?'':'none';
   });
 }
+// icon and introduction per settings group (the groups themselves come from settings.c)
+const GI={
+  'Netwerk':['&#x1F310;','Naam van het apparaat op je lokale netwerk.'],
+  'P1-poort':['&#x1F50C;','Hoe de slimme meter wordt uitgelezen.'],
+  'P1-ontvangst':['&#x1F4E1;','Hoe de gegevens van de slimme meter binnenkomen.'],
+  'Verbinding naar de ontvangers':['&#x1F4E1;','Hoe de gegevens van de slimme meter naar de ontvangers gaan.'],
+  'Meter naar de omvormer':['&#x1F39A;','De kWh-meter die de omvormer op poort Meter te zien krijgt.'],
+  'Regeling':['&#x1F39B;','Eerst laadt de Sessy het overschot op, pas daarna wordt de omvormer geknepen.'],
+  'Omvormer uitlezen':['&#x2600;','Vermogen en opbrengst van de omvormer, ook voor Home Assistant.'],
+  'Scherm':['&#x1F506;','Helderheid en stand van het scherm.']};
+function blk(g){
+  const x=GI[g]||['&#x2699;',''];
+  return '<details data-g="'+esc(g)+'"><summary><span class="ic">'+x[0]+'</span><span class="hd">'+esc(g)+'</span><span class="chev">&#9656;</span></summary>'+
+    '<div class="bd">'+(x[1]?'<p class="desc">'+x[1]+'</p>':'');
+}
 async function loadSet(){
   try{
     const d=await(await fetch('/api/settings')).json();
     F=d.fields;
     let h='',g=null;
     F.forEach(f=>{
-      if(f.g!==g){if(g!==null)h+='</div>';g=f.g;h+='<div class="card"><h2>'+esc(g)+'</h2>';}
-      h+='<div id="w_'+f.k+'"'+(f.sub?' class="sub"':'')+'>';
-      if(f.t=='bool')h+='<label class="chk"><input type="checkbox" id="c_'+f.k+'"'+(f.v?' checked':'')+'>'+esc(f.l)+'</label>';
+      if(f.g!==g){if(g!==null)h+='</div></details>';g=f.g;h+=blk(g);}
+      // as in badkamervloer: help between label and field, below a check box
+      const hp=f.h?'<div class="help">'+esc(f.h)+'</div>':'';
+      h+='<div id="w_'+f.k+'">';
+      if(f.t=='bool')h+='<label class="check"><input type="checkbox" id="c_'+f.k+'"'+(f.v?' checked':'')+'>'+esc(f.l)+'</label>'+hp;
       else if(f.t=='int'&&f.sl){
-        h+='<label for="c_'+f.k+'">'+esc(f.l)+': <span class="rv" id="r_'+f.k+'">'+f.v+'</span></label>'+
+        h+='<label for="c_'+f.k+'">'+esc(f.l)+': <span class="rv" id="r_'+f.k+'">'+f.v+'</span></label>'+hp+
           '<input type="range" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
       }else{
-        h+='<label for="c_'+f.k+'">'+esc(f.l)+'</label>';
-        if(f.t=='sel'&&f.rb)h+=f.o.map((o,i)=>'<label class="chk"><input type="radio" name="c_'+f.k+'" value="'+i+'"'+(i==f.v?' checked':'')+'>'+esc(o)+'</label>').join('');
+        h+='<label for="c_'+f.k+'">'+esc(f.l)+'</label>'+hp;
+        if(f.t=='sel'&&f.rb)h+=f.o.map((o,i)=>'<label class="check"><input type="radio" name="c_'+f.k+'" value="'+i+'"'+(i==f.v?' checked':'')+'>'+esc(o)+'</label>').join('');
         else if(f.t=='sel')h+='<select id="c_'+f.k+'">'+f.o.map((o,i)=>'<option value="'+i+'"'+(i==f.v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
         else if(f.t=='int')h+='<input type="number" id="c_'+f.k+'" min="'+f.min+'" max="'+f.max+'" value="'+f.v+'">';
         else if(f.pw)h+='<input type="password" id="c_'+f.k+'" maxlength="'+f.max+'" autocomplete="new-password" placeholder="'+(f.pw==2?'(bewaard, leeg laten = niet wijzigen)':'')+'">';
         else h+='<input id="c_'+f.k+'" maxlength="'+f.max+'" value="'+esc(f.v)+'">';
       }
-      if(f.h)h+='<div class="help">'+esc(f.h)+'</div>';
       if(f.lv)h+='<div class="msg" id="m_'+f.k+'"></div>';
       h+='</div>';
     });
-    if(g!==null)h+='</div>';
+    if(g!==null)h+='</div></details>';
     // the WiFi card (fixed markup, connects at once) goes right after the Netwerk group
     $('set').insertBefore($('wcard'),$('f'));
     $('f').innerHTML=h;
-    const net=[...$('f').querySelectorAll('.card')].find(c=>c.firstChild&&c.firstChild.textContent=='Netwerk');
+    const net=$('f').querySelector('details[data-g="Netwerk"]');
     if(net)net.after($('wcard'));$('f').onchange=vis;$('f').oninput=vis;vis();
     F.forEach(f=>{
       const e=$('c_'+f.k);
@@ -186,7 +217,7 @@ async function post(url,body,id){
 }
 $('save').onclick=async()=>{
   const b={};
-  for(const f of F){const v=val(f);if(f.t!='str'&&isNaN(v)){msg('smsg',false,f.l+': geen getal');return;}b[f.k]=v;}
+  for(const f of F){const v=val(f);if(f.t!='str'&&isNaN(v)){$('w_'+f.k).closest('details').open=true;msg('smsg',false,f.l+': geen getal');return;}b[f.k]=v;}
   if(await post('/api/settings',b,'smsg'))back('smsg');
 };
 // WiFi: scan, pick, join without a restart; the device stores the network only when joining worked
@@ -237,7 +268,7 @@ $('wsave').onclick=async()=>{
   },1000);
 };
 (async()=>{const d=await wget();if(!d)return;wcur(d);
-  if(d.setup&&!d.cur){tab('set');$('wcard').scrollIntoView();wscan();}})();
+  if(d.setup&&!d.cur){tab('set');$('wcard').open=true;$('wcard').scrollIntoView();wscan();}})();
 $('rst').onclick=async()=>{if(await post('/api/restart',null,'xmsg'))back('xmsg');};
 $('def').onclick=async()=>{
   if(confirm('Alle instellingen terug naar de standaardwaarden uit menuconfig?')&&await post('/api/settings/reset',null,'xmsg'))back('xmsg');
