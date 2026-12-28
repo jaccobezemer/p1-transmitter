@@ -1,5 +1,5 @@
 // P1 sender: reads DSMR telegrams from the smart meter P1 port and forwards them to the receivers
-// (P1-meterbrug, ...). Links (settings.h: menuconfig default, web page):
+// (Inverter Controller, ...). Links (settings.h: menuconfig default, web page):
 //   - CC1101 radio (on/off): encrypted value packet (AES-CCM, radio_crypt.h)
 //   - WiFi, one of:
 //       UDP:     the telegram unchanged as one datagram to the receivers found via mDNS

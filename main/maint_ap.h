@@ -1,6 +1,6 @@
 // Maintenance access point for "ESP-NOW without WiFi connection": an open AP on the ESP-NOW channel,
 // so the web page (status, settings, OTA) and the network log are reachable at 192.168.4.1 without
-// a router. ESP-NOW keeps working on the same channel. Identical in p1-zender and p1-meterbrug.
+// a router. ESP-NOW keeps working on the same channel. Identical in p1-zender and inverter-controller.
 #pragma once
 
 #include <stdbool.h>

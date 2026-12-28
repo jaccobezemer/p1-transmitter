@@ -18,7 +18,7 @@ menu "P1-zender"
         prompt "WiFi-methode naar de ontvangers"
         default P1Z_LINK_UDP
         help
-            Hoe de P1-data over WiFi gaat. Kies in de P1-meterbrug dezelfde methode.
+            Hoe de P1-data over WiFi gaat. Kies in de Inverter Controller dezelfde methode.
 
         config P1Z_LINK_UDP
             bool "UDP: volledig telegram naar ontvangers via mDNS"
@@ -37,11 +37,11 @@ menu "P1-zender"
         default n
         help
             Niet met het accesspoint verbinden: ESP-NOW zendt op een vast kanaal. Zet in de
-            P1-meterbrug dezelfde optie en hetzelfde kanaal aan. Geen mDNS en geen setup-portal;
+            Inverter Controller dezelfde optie en hetzelfde kanaal aan. Geen mDNS en geen setup-portal;
             webpagina en netwerklogs alleen via het onderhouds-AP (hieronder).
 
     config P1Z_ESPNOW_CHANNEL
-        int "ESP-NOW-kanaal (gelijk aan de P1-meterbrug)"
+        int "ESP-NOW-kanaal (gelijk aan de Inverter Controller)"
         range 1 13
         default 1
 
@@ -60,13 +60,13 @@ menu "P1-zender"
             Pinnen en frequentie staan in main/radio_config.h.
 
     choice P1Z_RADIO_DRATE
-        prompt "CC1101-datasnelheid (gelijk aan de P1-meterbrug)"
+        prompt "CC1101-datasnelheid (gelijk aan de Inverter Controller)"
         depends on P1Z_RADIO_CC1101
         default P1Z_RADIO_DRATE_38K4
         help
             Lager = gevoeliger ontvanger (meer bereik), maar langere zendtijd per pakket.
             Bij 1 pakket per seconde: 38,4k ~1,5 %, 19,2k ~3 %, 9,6k ~6 % zendtijd (limiet
-            in de 433 MHz-band: 10 %). Moet in de zender en de meterbrug gelijk zijn.
+            in de 433 MHz-band: 10 %). Moet in de zender en de Inverter Controller gelijk zijn.
 
         config P1Z_RADIO_DRATE_38K4
             bool "38,4 kbps (bandbreedte 101 kHz)"
@@ -81,7 +81,7 @@ menu "P1-zender"
         default "_p1udp"
         help
             De zender zoekt via mDNS naar "<servicetype>._udp" en stuurt elk telegram naar
-            alle gevonden ontvangers (max. 4). De P1-meterbrug kondigt zich onder deze naam aan.
+            alle gevonden ontvangers (max. 4). De Inverter Controller kondigt zich onder deze naam aan.
 
     config P1Z_STATIC_DESTINATIONS
         string "Vaste bestemmingen naast mDNS (optioneel, IPv4, komma-gescheiden, :poort)"

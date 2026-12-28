@@ -1,5 +1,5 @@
 // Web page on port 80: status, settings (cfg_store table), WiFi network, restart and firmware
-// update over WiFi (OTA). Identical in p1-zender and p1-meterbrug; the project supplies the title,
+// update over WiFi (OTA). Identical in p1-zender and inverter-controller; the project supplies the title,
 // the settings table and a callback that fills the status groups.
 //
 // OTA: the image goes into the other app partition (ota_0/ota_1). The new firmware starts "on
@@ -17,7 +17,7 @@
 #define WEBUI_OTA_CONFIRM_S 60
 
 typedef struct {
-    const char *title;                 // page heading, e.g. "P1-meterbrug"
+    const char *title;                 // page heading, e.g. "Inverter Controller"
     const cfg_table_t *cfg;            // settings on the page
     void (*status)(cJSON *groups);     // fills the status (webui_group / webui_item / webui_button)
     // Optional: runs a status-page button (webui_button). Writes a short reply into msg;

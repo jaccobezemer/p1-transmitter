@@ -1,5 +1,5 @@
 // Compact P1 radio packet (CC1101 payload) - portable C, no ESP-IDF dependencies.
-// Identical copy in p1-zender/main and p1-meterbrug/main: change both together.
+// Identical copy in p1-zender/main and inverter-controller/main: change both together.
 //
 // Instead of the ~1 kB DSMR telegram, the sender transmits only the values the receivers use,
 // in a fixed little-endian layout of P1_RADIO_PAYLOAD_LEN bytes. Missing values (NAN in

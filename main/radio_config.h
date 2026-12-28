@@ -1,8 +1,8 @@
-// CC1101 radio link to the P1-meterbrug. Pins and RF settings are deliberately a header and not
+// CC1101 radio link to the Inverter Controller. Pins and RF settings are deliberately a header and not
 // Kconfig: changing them recompiles only this component. Radio on/off and the data rate are
 // settings (settings.h: menuconfig default, web page).
 //
-// Frequency, address and sync word MUST be identical in p1-meterbrug/main/radio_config.h.
+// Frequency, address and sync word MUST be identical in inverter-controller/main/radio_config.h.
 #pragma once
 
 // Seeed XIAO ESP32S3, P1-zender board (hardware/, E07-M1101D-SMA). SPI goes through the GPIO

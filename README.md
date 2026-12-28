@@ -1,14 +1,14 @@
 # P1-zender (ESP-IDF)
 
 Leest de telegrammen van de P1-poort van de slimme meter. Elk geldig telegram gaat als klein
-pakket via de **CC1101-radio** naar de P1-meterbrug (primair), en daarnaast als reserve
+pakket via de **CC1101-radio** naar de Inverter Controller (primair), en daarnaast als reserve
 **ongewijzigd** als één UDP-pakket naar alle ontvangers die hij via **mDNS** vindt: de
-P1-meterbrug bij de omvormer en later bijvoorbeeld de zonneboiler-controller. Je hoeft geen
+Inverter Controller bij de omvormer en later bijvoorbeeld de zonneboiler-controller. Je hoeft geen
 IP-adressen in te stellen.
 
 ```
-slimme meter --P1 (RJ12)--> P1-zender (XIAO S3) --CC1101 434 MHz (aan/uit)----------> p1-meterbrug
-                                                --WiFi: UDP via mDNS óf ESP-NOW------> p1-meterbrug
+slimme meter --P1 (RJ12)--> P1-zender (XIAO S3) --CC1101 434 MHz (aan/uit)----------> inverter-controller
+                                                --WiFi: UDP via mDNS óf ESP-NOW------> inverter-controller
                                                                                  (UDP: ook zonneboiler e.d.)
 ```
 
@@ -23,16 +23,16 @@ Op de webpagina (Instellingen) kies je; de standaard komt uit menuconfig (menu "
   - **ESP-NOW**: hetzelfde versleutelde pakket van 57 bytes als de radio (AES-128-CCM, zelfde
     sleutel), als broadcast. Er is geen router-verkeer, geen IP-adres en geen mDNS nodig.
 
-Kies in de P1-zender en de P1-meterbrug **dezelfde** WiFi-route.
+Kies in de P1-zender en de Inverter Controller **dezelfde** WiFi-route.
 
 Gaan radio en ESP-NOW allebei aan, dan verstuurt de zender elk pakket één keer versleuteld over
-beide routes. De meterbrug gebruikt het exemplaar dat het eerst binnenkomt en ziet het tweede als
+beide routes. De Inverter Controller gebruikt het exemplaar dat het eerst binnenkomt en ziet het tweede als
 dubbel (zelfde teller), niet als fout. "Gemist" telt alleen pakketten die op **geen enkele** route
 binnenkwamen.
 
 ESP-NOW-aandachtspunten:
 - ESP-NOW zendt op het WiFi-kanaal van het accesspoint waarmee het apparaat verbonden is. Zender en
-  meterbrug moeten dus met **hetzelfde accesspoint** (of in elk geval hetzelfde kanaal) verbonden
+  Inverter Controller moeten dus met **hetzelfde accesspoint** (of in elk geval hetzelfde kanaal) verbonden
   zijn. Bij een mesh met verschillende kanalen per accesspoint werkt het niet betrouwbaar.
 - **Zonder WiFi** ("Zonder WiFi-verbinding (vast kanaal)", onder ESP-NOW): het apparaat verbindt met geen
   enkel accesspoint en ESP-NOW gebruikt het ingestelde kanaal (1-13). Zet dit **aan beide kanten**
@@ -127,7 +127,7 @@ Dit is een volledige herbouw; de bestaande `sdkconfig` is al bijgewerkt.
 
 Na elk geldig telegram (elke seconde) stuurt de zender een pakket met de P1-waarden via de CC1101
 (44 bytes, versleuteld 57 bytes over de lucht). Het hele telegram past niet in de radio; de
-P1-meterbrug gebruikt alleen deze waarden. De radio werkt zonder WiFi, dus ook in setup-modus. Daarnaast gaat het volledige
+Inverter Controller gebruikt alleen deze waarden. De radio werkt zonder WiFi, dus ook in setup-modus. Daarnaast gaat het volledige
 telegram nog via UDP naar de ontvangers die via mDNS gevonden worden (reserve en andere ontvangers).
 
 Module: E07-M1101D-SMA (CC1101, 433 MHz) op de print:
@@ -171,10 +171,10 @@ van de zender (leesbaar maar beschermd), 40 bytes versleutelde P1-waarden en een
   sleutel niet. Nieuwe sleutel: `--force`, daarna **beide** apparaten opnieuw bouwen en flashen.
   Houd het bestand privé.
 - **Nonce**: opstartteller (in NVS, +1 bij elke start) + pakketteller, dus nooit herhaald.
-- **Replay**: de meterbrug accepteert alleen een hogere (opstartteller, pakketteller) dan de laatst
-  geaccepteerde en bewaart de opstartteller in NVS. Na een herstart van de meterbrug zelf kan een
+- **Replay**: de Inverter Controller accepteert alleen een hogere (opstartteller, pakketteller) dan de laatst
+  geaccepteerde en bewaart de opstartteller in NVS. Na een herstart van de Inverter Controller zelf kan een
   opgenomen pakket uit de huidige zenderrun nog één keer geaccepteerd worden.
-- Verliest de zender zijn NVS (volledig wissen), dan begint de opstartteller opnieuw; de meterbrug
+- Verliest de zender zijn NVS (volledig wissen), dan begint de opstartteller opnieuw; de Inverter Controller
   accepteert dat na 30 geldige pakketten op rij.
 - Afgekeurde pakketten (verkeerde sleutel, gemanipuleerd, oude onversleutelde firmware) tellen als
   "fout" en staan in de log. ESP-NOW gebruikt precies hetzelfde versleutelde pakket. UDP via WiFi is
@@ -183,7 +183,7 @@ van de zender (leesbaar maar beschermd), 40 bytes versleutelde P1-waarden en een
 ## WiFi instellen (SoftAP)
 
 WiFi-gegevens staan niet in de firmware of in `sdkconfig`, maar in NVS (zelfde aanpak als de
-P1-meterbrug en SessyPilot).
+Inverter Controller en SessyPilot).
 
 1. Zonder opgeslagen gegevens start de zender een open WiFi-netwerk **`P1-Setup`**.
 2. Verbind daarmee; de webpagina opent vanzelf (anders: http://192.168.4.1), op het blok
@@ -222,7 +222,7 @@ aanzetten zet de chip in downloadmodus. In de log staat welke knop is ingedrukt.
   3,3 V (zie Aansluiting P1). De polariteit regelt de UART zelf (`uart_set_line_inverse`,
   instelling "RX inverteren"); met de BSS138 moet die **uit**.
 - Alleen telegrammen met een geldige CRC worden doorgestuurd. Fouten worden geteld.
-- Achter de `!CRC` wordt `\r\n` toegevoegd. De P1-meterbrug accepteert dit formaat.
+- Achter de `!CRC` wordt `\r\n` toegevoegd. De Inverter Controller accepteert dit formaat.
 - Elke 10 s een status-regel in de netwerklog: netto vermogen, aantal telegrammen, CRC-fouten
   en verstuurde pakketten.
 
@@ -330,14 +330,14 @@ idf.py -p COM4 coredump-info
 ## Ontvangers vinden (mDNS)
 
 - Elke ontvanger kondigt de service **`_p1udp._udp`** aan, met als poort de UDP-poort waarop hij
-  luistert. De P1-meterbrug doet dat al.
+  luistert. De Inverter Controller doet dat al.
 - De zender zoekt elke 10 s naar deze service zolang er niets gevonden is, en daarna elke minuut.
   Hij stuurt naar alle gevonden ontvangers (max. 4). Een gevonden ontvanger blijft staan, ook als
   hij een tijd niet op mDNS antwoordt: het laatste adres blijft in gebruik. Meldt hij zich met
   dezelfde naam op een nieuw IP-adres, dan wordt het adres bijgewerkt. Log: "Ontvanger gevonden",
   "nieuw adres", "antwoordt niet op mDNS" / "antwoordt weer".
 - De zender is zelf bereikbaar als `p1-zender.local`.
-- **mDNS werkt alleen binnen één netwerksegment.** Staan de zender en de meterbrug in
+- **mDNS werkt alleen binnen één netwerksegment.** Staan de zender en de Inverter Controller in
   verschillende VLAN's, zet ze dan in hetzelfde IoT-VLAN of zet een mDNS-reflector aan op je
   router of firewall. Lukt dat niet, dan kun je via `P1Z_STATIC_DESTINATIONS` alsnog vaste
   IP-adressen opgeven.
@@ -351,15 +351,15 @@ idf.py -p COM4 coredump-info
 - Op de pc: `gcc -Imain test/test_framer.c main/p1_framer.c main/dsmr.c -lm && ./a.out`
 - Radiopakket: `gcc -Imain test/test_radio.c main/p1_radio.c main/dsmr.c -lm && ./a.out`
 - Op de meter: de console moet `telegrammen ok` elke seconde met 1 zien oplopen, met
-  `CRC-fout 0`. Op de P1-meterbrug moet `telegrammen ok` even snel oplopen.
+  `CRC-fout 0`. Op de Inverter Controller moet `telegrammen ok` even snel oplopen.
 
 ## Bestanden
 
 - `main/p1_framer.c/.h`: bytes -> complete telegrammen (`/` ... `!XXXX`)
-- `main/dsmr.c/.h`: CRC-16/ARC en parser (dezelfde code als in de p1-meterbrug)
+- `main/dsmr.c/.h`: CRC-16/ARC en parser (dezelfde code als in de inverter-controller)
 - `main/main.c`: UART, wifi, verzending via UDP of ESP-NOW en radio, status, led en knop
 - `main/cc1101.c/.h`, `main/p1_radio.c/.h`: CC1101-driver en radiopakket (zelfde bestanden als in de
-  p1-meterbrug; samen wijzigen)
+  inverter-controller; samen wijzigen)
 - `main/radio_config.h`: radiopinnen en -instellingen
 - `main/radio_crypt.c/.h`: AES-128-CCM van het radiopakket (zelfde bestanden in beide projecten)
 - `main/radio_key.h`: gedeelde sleutel (gegenereerd, privé houden)
@@ -370,4 +370,4 @@ idf.py -p COM4 coredump-info
 - `main/settings.c/.h`: tabel met alle instellingen (standaard uit menuconfig, opgeslagen in NVS)
 - `main/cfg_store.c/.h`, `main/webui.c/.h/.html`, `main/maint_ap.c/.h`: instellingen-opslag,
   webpagina met OTA en onderhouds-AP (zelfde bestanden in beide projecten; samen wijzigen)
-- `main/wifi_setup.c/.h`: WiFi-gegevens in NVS, setup-AP met DNS-omleiding, netwerken zoeken en verbinden zonder herstart (gedeeld met p1-meterbrug, alleen de AP-naam verschilt)
+- `main/wifi_setup.c/.h`: WiFi-gegevens in NVS, setup-AP met DNS-omleiding, netwerken zoeken en verbinden zonder herstart (gedeeld met inverter-controller, alleen de AP-naam verschilt)

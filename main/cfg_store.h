@@ -1,6 +1,6 @@
 // Settings as a table: each field has a default (from menuconfig), a range and a label. The table
 // is loaded from NVS at boot, shown and edited on the web page (JSON) and saved back to NVS.
-// Identical in p1-zender and p1-meterbrug; the tables themselves are in settings.c.
+// Identical in p1-zender and inverter-controller; the tables themselves are in settings.c.
 #pragma once
 
 #include <stdbool.h>

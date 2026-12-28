@@ -1,5 +1,5 @@
 // Minimal CC1101 driver (ESP-IDF, SPI) for short fixed packets.
-// Identical copy in p1-zender/main and p1-meterbrug/main: change both together.
+// Identical copy in p1-zender/main and inverter-controller/main: change both together.
 //
 // Radio settings (both sides must match): 2-GFSK at the chosen data rate (deviation and RX
 // bandwidth follow from it), 6 preamble bytes, 30/32 sync word with preamble-quality gate, data
