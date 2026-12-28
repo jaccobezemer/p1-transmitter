@@ -18,7 +18,7 @@ wand      = 2.6;
 vloer     = 2.0;
 dak       = 2.0;
 speling   = 0.5;     // tussen print en wand
-poot      = 5.5;     // ruimte onder de print voor soldeerpunten en de koppen van de ophangschroeven
+poot      = 3.5;     // ruimte onder de print voor soldeerpunten en de koppen van de ophangschroeven
 lucht     = 0.6;     // tussen RJ12-bus en deksel
 schroef   = 2.2;     // voorboorgat voor zelftappende M2,6
 pas       = 0.15;    // passing tussen bak en deksel, per kant
@@ -126,8 +126,9 @@ module deksel() {
         translate([led[0], led[1], 0]) cylinder(d = led_d, h = 100);
         openingen();
         // opschrift, leesbaar met de antenne omhoog
-        translate([46, 16, top - 0.4]) rotate([0, 0, 180]) linear_extrude(1)
-            text("P1", size = 9, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+        for (r = [["P1", 9, 15], ["Transmitter", 6, 25]])
+            translate([pcb[0]/2, r[2], top - 0.4]) rotate([0, 0, 180]) linear_extrude(1)
+                text(r[0], size = r[1], halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
         // inkeping om het deksel open te wippen
         translate([pcb[0] + speling + wand - 0.8, 23.5, naad - 0.01]) cube([3, 6, 1.2]);
     }
