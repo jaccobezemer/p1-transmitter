@@ -5,7 +5,7 @@
 // Frequency, address and sync word MUST be identical in inverter-controller/main/radio_config.h.
 #pragma once
 
-// Seeed XIAO ESP32S3, P1-zender board (hardware/, E07-M1101D-SMA). SPI goes through the GPIO
+// Seeed XIAO ESP32S3, P1 Transmitter board (hardware/, E07-M1101D-SMA). SPI goes through the GPIO
 // matrix, so the order differs from the XIAO silkscreen (there D8 = SCK): straight tracks.
 #define RADIO_SCK_GPIO      8       // D9
 #define RADIO_MOSI_GPIO     7       // D8

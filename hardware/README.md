@@ -1,7 +1,7 @@
-# P1-zender: schema en print (KiCad 10)
+# P1 Transmitter: schema en print (KiCad 10)
 
-Open `p1_zender.kicad_pro` in KiCad 10. De eigen symbolen (XIAO ESP32S3, E07-M1101D-SMA) en
-footprints staan in `p1_zender.kicad_sym` en `p1_zender.pretty`; de bibliotheektabellen in deze map
+Open `p1_transmitter.kicad_pro` in KiCad 10. De eigen symbolen (XIAO ESP32S3, E07-M1101D-SMA) en
+footprints staan in `p1_transmitter.kicad_sym` en `p1_transmitter.pretty`; de bibliotheektabellen in deze map
 verwijzen daar al naar.
 
 - Print 57,5 × 31,5 mm, 2 lagen, GND-vlak op beide lagen. R1–R3 en D2 zijn 0805, Q1 is SOT-23, alles aan de bovenkant;

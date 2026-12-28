@@ -1,4 +1,6 @@
-# P1-zender (ESP-IDF)
+# P1 Transmitter (ESP-IDF)
+
+Heette tot december 2026 P1-zender.
 
 Leest de telegrammen van de P1-poort van de slimme meter. Elk geldig telegram gaat als klein
 pakket via de **CC1101-radio** naar de Inverter Controller (primair), en daarnaast als reserve
@@ -7,14 +9,14 @@ Inverter Controller bij de omvormer en later bijvoorbeeld de zonneboiler-control
 IP-adressen in te stellen.
 
 ```
-slimme meter --P1 (RJ12)--> P1-zender (XIAO S3) --CC1101 434 MHz (aan/uit)----------> inverter-controller
-                                                --WiFi: UDP via mDNS óf ESP-NOW------> inverter-controller
-                                                                                 (UDP: ook zonneboiler e.d.)
+slimme meter --P1 (RJ12)--> P1 Transmitter (XIAO S3) --CC1101 434 MHz (aan/uit)----------> inverter-controller
+                                                    --WiFi: UDP via mDNS óf ESP-NOW------> inverter-controller
+                                                                                     (UDP: ook zonneboiler e.d.)
 ```
 
 ## Verbindingen kiezen (webpagina)
 
-Op de webpagina (Instellingen) kies je; de standaard komt uit menuconfig (menu "P1-zender"):
+Op de webpagina (Instellingen) kies je; de standaard komt uit menuconfig (menu "P1 Transmitter"):
 
 - **"Radio (CC1101, 434 MHz)"**: aan of uit (vinkje). Pinnen en frequentie staan in `main/radio_config.h`.
 - **"WiFi-route"**: precies één van (keuzerondjes)
@@ -23,7 +25,7 @@ Op de webpagina (Instellingen) kies je; de standaard komt uit menuconfig (menu "
   - **ESP-NOW**: hetzelfde versleutelde pakket van 57 bytes als de radio (AES-128-CCM, zelfde
     sleutel), als broadcast. Er is geen router-verkeer, geen IP-adres en geen mDNS nodig.
 
-Kies in de P1-zender en de Inverter Controller **dezelfde** WiFi-route.
+Kies in de P1 Transmitter en de Inverter Controller **dezelfde** WiFi-route.
 
 Gaan radio en ESP-NOW allebei aan, dan verstuurt de zender elk pakket één keer versleuteld over
 beide routes. De Inverter Controller gebruikt het exemplaar dat het eerst binnenkomt en ziet het tweede als
@@ -39,9 +41,9 @@ ESP-NOW-aandachtspunten:
   aan, met **hetzelfde kanaal**. Een mengvorm (één kant op WiFi, de andere op een vast kanaal) werkt
   alleen zolang de router op dat kanaal blijft, en veel routers wisselen automatisch van kanaal.
   Kies bij voorkeur een kanaal dat je router niet gebruikt.
-  - Zonder WiFi zijn mDNS, de setup-portal en `p1-zender.local` niet beschikbaar.
+  - Zonder WiFi zijn mDNS, de setup-portal en `p1-transmitter.local` niet beschikbaar.
   - **Onderhouds-AP** (standaard altijd aan): de zender opent een eigen open netwerk met de
-    hostnaam als naam (standaard "p1-zender") op het ESP-NOW-kanaal. Verbind daarmee: webpagina op
+    hostnaam als naam (standaard "p1-transmitter") op het ESP-NOW-kanaal. Verbind daarmee: webpagina op
     http://192.168.4.1, logs met `python tools/netlog.py 192.168.4.1`. Staat "altijd aan" uit, dan
     zet **de knop 2 tot 5 s vasthouden en loslaten** het AP 30 minuten aan. De logs worden in RAM
     bijgehouden: zet je het AP later aan, dan zie je ook de geschiedenis van de huidige run.
@@ -54,7 +56,7 @@ worden.
 
 ## Webpagina: status, instellingen en firmware-update (OTA)
 
-Zodra de zender met WiFi verbonden is, staat er een webpagina op **http://p1-zender.local** (of het
+Zodra de zender met WiFi verbonden is, staat er een webpagina op **http://p1-transmitter.local** (of het
 IP-adres, zie de log). Drie tabbladen:
 
 - **Status**: dezelfde gegevens als in de status-log, elke 2 s ververst.
@@ -71,7 +73,7 @@ standaard" wist alle opgeslagen instellingen (de WiFi-gegevens blijven), zodat m
 Pinnen staan alleen in menuconfig en `main/radio_config.h`.
 
 **Firmware bijwerken:** bouw zoals altijd, kies op de webpagina onder Systeem het bestand
-`build/p1_zender.bin` en upload het. Het apparaat controleert eerst of het een firmware voor deze chip
+`build/p1_transmitter.bin` en upload het. Het apparaat controleert eerst of het een firmware voor deze chip
 en dit project is (een .bin van het andere project wordt geweigerd), schrijft hem in de andere
 app-partitie en herstart. De nieuwe firmware draait daarna **60 s op proef**: loopt hij in die tijd
 vast of herstart hij, dan start de bootloader weer de vorige versie. Na 60 s wordt hij definitief
@@ -167,7 +169,7 @@ Elk radiopakket is versleuteld én geauthenticeerd met AES-128-CCM (hardware-AES
 mbedTLS, `main/radio_crypt.c`). Over de lucht gaan 57 bytes: type, opstartteller en pakketteller
 van de zender (leesbaar maar beschermd), 40 bytes versleutelde P1-waarden en een MIC van 8 bytes.
 - **Sleutel**: `main/radio_key.h`, in beide projecten gelijk. Aangemaakt met
-  `python tools/make_radio_key.py` (in de p1-zender); dat schrijft beide bestanden en toont de
+  `python tools/make_radio_key.py` (in de p1-transmitter); dat schrijft beide bestanden en toont de
   sleutel niet. Nieuwe sleutel: `--force`, daarna **beide** apparaten opnieuw bouwen en flashen.
   Houd het bestand privé.
 - **Nonce**: opstartteller (in NVS, +1 bij elke start) + pakketteller, dus nooit herhaald.
@@ -191,7 +193,7 @@ Inverter Controller en SessyPilot).
 3. Kies je netwerk, vul het wachtwoord in en kies **Verbinden**. De zender verbindt meteen, zonder
    herstart, en bewaart de gegevens pas als dat gelukt is. Lukt het niet, dan staat de reden op de
    pagina en blijft alles zoals het was.
-4. Na het verbinden staat het nieuwe adres op de pagina (ook bereikbaar als p1-zender.local).
+4. Na het verbinden staat het nieuwe adres op de pagina (ook bereikbaar als p1-transmitter.local).
    `P1-Setup` gaat een minuut later uit; je telefoon kan het al eerder kwijtraken, omdat het
    netwerk bij het verbinden naar het kanaal van je thuisnetwerk gaat.
 
@@ -276,7 +278,7 @@ P1-pin 5 ----+---- G  BSS138   D ------------+------ GPIO1
 
 ```
 idf.py set-target esp32s3
-idf.py menuconfig        # optioneel: "P1-zender": GPIO's en de standaardwaarden
+idf.py menuconfig        # optioneel: "P1 Transmitter": GPIO's en de standaardwaarden
 idf.py build flash
 python tools/netlog.py   # logs
 ```
@@ -298,11 +300,11 @@ stuurt die naar één client. Bij verbinden krijg je eerst de bewaarde geschiede
 opstartregels en de herstart-reden), daarna live output. Een nieuwe client vervangt de vorige.
 
 ```
-python tools/netlog.py                  # p1-zender.local
+python tools/netlog.py                  # p1-transmitter.local
 python tools/netlog.py 192.168.3.192
 ```
 
-Of `telnet p1-zender.local 23`. In setup-modus werkt het ook, via `192.168.4.1`.
+Of `telnet p1-transmitter.local 23`. In setup-modus werkt het ook, via `192.168.4.1`.
 
 De ringbuffer staat in RAM dat bij opstarten niet gewist wordt: na een crash, watchdog of
 software-herstart zie je eerst de regels van vóór de herstart, dan een `HERSTART`-markering.
@@ -336,7 +338,7 @@ idf.py -p COM4 coredump-info
   hij een tijd niet op mDNS antwoordt: het laatste adres blijft in gebruik. Meldt hij zich met
   dezelfde naam op een nieuw IP-adres, dan wordt het adres bijgewerkt. Log: "Ontvanger gevonden",
   "nieuw adres", "antwoordt niet op mDNS" / "antwoordt weer".
-- De zender is zelf bereikbaar als `p1-zender.local`.
+- De zender is zelf bereikbaar als `p1-transmitter.local`.
 - **mDNS werkt alleen binnen één netwerksegment.** Staan de zender en de Inverter Controller in
   verschillende VLAN's, zet ze dan in hetzelfde IoT-VLAN of zet een mDNS-reflector aan op je
   router of firewall. Lukt dat niet, dan kun je via `P1Z_STATIC_DESTINATIONS` alsnog vaste

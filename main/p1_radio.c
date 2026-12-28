@@ -1,4 +1,4 @@
-// Identical copy in p1-zender/main and inverter-controller/main: change both together.
+// Identical copy in p1-transmitter/main and inverter-controller/main: change both together.
 #include "p1_radio.h"
 
 #include <math.h>

@@ -1,4 +1,4 @@
-# Behuizing P1-zender (OpenSCAD)
+# Behuizing P1 Transmitter (OpenSCAD)
 
 ![Behuizing geopend](voorbeeld.png)
 
@@ -7,7 +7,7 @@ Nog niet geprint of gepast.
 
 | Bestand | Wat |
 |---|---|
-| `p1_zender_behuizing.scad` | het ontwerp; alle maten staan bovenin |
+| `p1_transmitter_behuizing.scad` | het ontwerp; alle maten staan bovenin |
 | `onderbak.stl`, `deksel.stl`, `knop.stl` | printklaar, liggen al goed |
 | `voorbeeld.png` | afbeelding |
 

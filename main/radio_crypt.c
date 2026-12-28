@@ -7,7 +7,7 @@
 #if __has_include("radio_key.h")
 #include "radio_key.h"
 #else
-#error "radio_key.h ontbreekt: draai 'python tools/make_radio_key.py' in de map p1-zender"
+#error "radio_key.h ontbreekt: draai 'python tools/make_radio_key.py' in de map p1-transmitter"
 #endif
 
 // Uses the ESP32 hardware AES engine through mbedTLS (CONFIG_MBEDTLS_HARDWARE_AES).

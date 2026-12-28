@@ -1,5 +1,5 @@
 // Web page on port 80: status, settings (cfg_store table), WiFi network, restart and firmware
-// update over WiFi (OTA). Identical in p1-zender and inverter-controller; the project supplies the title,
+// update over WiFi (OTA). Identical in p1-transmitter and inverter-controller; the project supplies the title,
 // the settings table and a callback that fills the status groups.
 //
 // OTA: the image goes into the other app partition (ota_0/ota_1). The new firmware starts "on

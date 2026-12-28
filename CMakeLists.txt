@@ -1,3 +1,3 @@
 cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(p1_zender VERSION 1.1.0)
+project(p1_transmitter VERSION 1.1.0)

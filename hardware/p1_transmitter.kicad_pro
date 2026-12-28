@@ -492,7 +492,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "p1_zender.kicad_pro",
+    "filename": "p1_transmitter.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -660,8 +660,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "p1_zender.kicad_sch",
-        "name": "p1_zender",
+        "filename": "p1_transmitter.kicad_sch",
+        "name": "p1_transmitter",
         "uuid": "00000000-0000-0000-0000-000000000000"
       }
     ],

@@ -1,4 +1,4 @@
 (fp_lib_table
   (version 7)
-  (lib (name "p1_zender")(type "KiCad")(uri "${KIPRJMOD}/p1_zender.pretty")(options "")(descr "P1-zender"))
+  (lib (name "p1_transmitter")(type "KiCad")(uri "${KIPRJMOD}/p1_transmitter.pretty")(options "")(descr "P1 Transmitter"))
 )

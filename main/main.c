@@ -44,7 +44,7 @@
 #include "webui.h"
 #include "wifi_setup.h"
 
-static const char *TAG = "p1-zender";
+static const char *TAG = "p1-transmitter";
 
 #define MAX_DEST 4
 #define MDNS_MISS_WARN 3           // log once when a receiver missed this many mDNS searches (it is kept)
@@ -317,7 +317,7 @@ static void mdns_setup(void)
     done = true;
     ESP_ERROR_CHECK(mdns_init());
     mdns_hostname_set(g_set.hostname);
-    mdns_instance_name_set("P1-zender");
+    mdns_instance_name_set("P1 Transmitter");
     mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
 }
 
@@ -765,7 +765,7 @@ static void report_crash(void)
     free(sum);
 }
 
-// Network side of the link: mDNS p1-zender.local (not standalone) + receiver search (UDP), or
+// Network side of the link: mDNS p1-transmitter.local (not standalone) + receiver search (UDP), or
 // ESP-NOW. Idempotent: also called when the page joined a network in setup or standalone mode.
 static void net_services_start(void)
 {
@@ -833,7 +833,7 @@ void app_main(void)
     log_net_start_server();
     // Old and new project name: firmware of either may be uploaded (rename without USB).
     static const char *const ota_projects[] = {"p1_zender", "p1_udp_zender", NULL};
-    static const webui_cfg_t web = {.title = "P1-zender", .cfg = &g_set_table, .status = web_status,
+    static const webui_cfg_t web = {.title = "P1 Transmitter", .cfg = &g_set_table, .status = web_status,
                                     .ota_projects = ota_projects};
     webui_start(&web);    // also on the setup AP and the maintenance AP (standalone)
     if (!s_setup_mode) net_services_start();

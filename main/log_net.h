@@ -2,8 +2,8 @@
 // TCP server (port LOG_NET_PORT) streams it to one client. On connect the client first gets the
 // buffered history (boot messages included), then live output.
 //
-// Reading on the PC:   python tools/netlog.py p1-zender.local
-//                 or:   telnet p1-zender.local 23
+// Reading on the PC:   python tools/netlog.py p1-transmitter.local
+//                 or:   telnet p1-transmitter.local 23
 #pragma once
 
 #define LOG_NET_PORT 23

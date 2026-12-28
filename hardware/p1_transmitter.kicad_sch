@@ -5,7 +5,7 @@
 	(uuid "05320d18-3dcf-4c0b-95da-44abf9746dab")
 	(paper "A4")
 	(title_block
-		(title "P1-zender")
+		(title "P1 Transmitter")
 		(date "2026-12-05")
 		(rev "1")
 		(comment 1 "XIAO ESP32S3 + CC1101 (E07-M1101D-SMA) + P1-ingang met BSS138")
@@ -1224,7 +1224,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "p1_zender:E07-M1101D-SMA"
+		(symbol "p1_transmitter:E07-M1101D-SMA"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -1250,7 +1250,7 @@
 					)
 				)
 			)
-			(property "Footprint" "p1_zender:E07-M1101D-SMA"
+			(property "Footprint" "p1_transmitter:E07-M1101D-SMA"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1455,7 +1455,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "p1_zender:XIAO_ESP32S3"
+		(symbol "p1_transmitter:XIAO_ESP32S3"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -1481,7 +1481,7 @@
 					)
 				)
 			)
-			(property "Footprint" "p1_zender:XIAO_ESP32S3_THT"
+			(property "Footprint" "p1_transmitter:XIAO_ESP32S3_THT"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2792,7 +2792,7 @@
 			(uuid "becf9415-d0c3-4bcd-addd-3a08299e9e99")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "R2")
 					(unit 1)
@@ -2831,7 +2831,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:MountingHole_2.9mm_M2.6"
+		(property "Footprint" "p1_transmitter:MountingHole_2.9mm_M2.6"
 			(at 88.9 147.32 0)
 			(hide yes)
 			(show_name no)
@@ -2864,7 +2864,7 @@
 			)
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "H2")
 					(unit 1)
@@ -2940,7 +2940,7 @@
 			(uuid "618f5ab2-32f5-497e-a59a-74f1cbdf09ef")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR01")
 					(unit 1)
@@ -3017,7 +3017,7 @@
 			(uuid "a639f574-12b8-4763-ab65-0b26908f0d79")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR02")
 					(unit 1)
@@ -3056,7 +3056,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:RJ12_6P6C_P1"
+		(property "Footprint" "p1_transmitter:RJ12_6P6C_P1"
 			(at 38.1 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -3107,7 +3107,7 @@
 			(uuid "75786360-d921-4ef0-a06d-d53d481aee17")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "J1")
 					(unit 1)
@@ -3190,7 +3190,7 @@
 			(uuid "71ab608a-e4c8-4477-a170-3d11d84cd3ea")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "Q1")
 					(unit 1)
@@ -3270,7 +3270,7 @@
 			(uuid "5ecdab20-7f25-4583-b95d-fe713d4ece7d")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "R1")
 					(unit 1)
@@ -3348,7 +3348,7 @@
 			(uuid "bce8551c-4787-4fad-b704-51f8c32385b4")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "D2")
 					(unit 1)
@@ -3424,7 +3424,7 @@
 			(uuid "2363e4a5-0f26-4307-bda9-bf2bc20ebb2d")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR03")
 					(unit 1)
@@ -3433,7 +3433,7 @@
 		)
 	)
 	(symbol
-		(lib_id "p1_zender:E07-M1101D-SMA")
+		(lib_id "p1_transmitter:E07-M1101D-SMA")
 		(at 215.9 99.06 0)
 		(unit 1)
 		(body_style 1)
@@ -3465,7 +3465,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "p1_zender:E07-M1101D-SMA"
+		(property "Footprint" "p1_transmitter:E07-M1101D-SMA"
 			(at 215.9 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -3522,7 +3522,7 @@
 			(uuid "c10af9dd-9d2e-4548-98cf-e7065ef99552")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "U2")
 					(unit 1)
@@ -3531,7 +3531,7 @@
 		)
 	)
 	(symbol
-		(lib_id "p1_zender:XIAO_ESP32S3")
+		(lib_id "p1_transmitter:XIAO_ESP32S3")
 		(at 152.4 101.6 0)
 		(unit 1)
 		(body_style 1)
@@ -3561,7 +3561,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:XIAO_ESP32S3_THT"
+		(property "Footprint" "p1_transmitter:XIAO_ESP32S3_THT"
 			(at 152.4 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -3636,7 +3636,7 @@
 			(uuid "d1dc1671-6a67-4c45-91c6-bd92fcfc98b1")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "U1")
 					(unit 1)
@@ -3712,7 +3712,7 @@
 			(uuid "9559c6e2-058e-4917-893d-8b6fc1c6bb5a")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR06")
 					(unit 1)
@@ -3788,7 +3788,7 @@
 			(uuid "6c54d5e2-e67a-4d77-9aae-c154d4dd9712")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR15")
 					(unit 1)
@@ -3864,7 +3864,7 @@
 			(uuid "cfe28b5c-3ecd-43b5-a8de-545ce9a89643")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR05")
 					(unit 1)
@@ -3940,7 +3940,7 @@
 			(uuid "cba11234-ef5b-4aae-b353-6e23a1260bfc")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR08")
 					(unit 1)
@@ -4016,7 +4016,7 @@
 			(uuid "3043daef-bed5-4a80-8a15-9d0ed4aa0d54")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR09")
 					(unit 1)
@@ -4092,7 +4092,7 @@
 			(uuid "984a0bc8-5938-4590-828e-51fe76ebdf7c")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR07")
 					(unit 1)
@@ -4168,7 +4168,7 @@
 			(uuid "f6e9a525-ac7e-4453-bbc9-3a34f5dfd69a")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR11")
 					(unit 1)
@@ -4207,7 +4207,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:MountingHole_2.9mm_M2.6"
+		(property "Footprint" "p1_transmitter:MountingHole_2.9mm_M2.6"
 			(at 76.2 147.32 0)
 			(hide yes)
 			(show_name no)
@@ -4240,7 +4240,7 @@
 			)
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "H1")
 					(unit 1)
@@ -4316,7 +4316,7 @@
 			(uuid "640a7ff0-e01b-42f6-b7bc-843e10ac150c")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR13")
 					(unit 1)
@@ -4392,7 +4392,7 @@
 			(uuid "2eb4ef70-8473-4b2b-a190-ff694cf56c29")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR10")
 					(unit 1)
@@ -4431,7 +4431,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:MountingHole_2.9mm_M2.6"
+		(property "Footprint" "p1_transmitter:MountingHole_2.9mm_M2.6"
 			(at 114.3 147.32 0)
 			(hide yes)
 			(show_name no)
@@ -4464,7 +4464,7 @@
 			)
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "H4")
 					(unit 1)
@@ -4542,7 +4542,7 @@
 			(uuid "f8c855bd-486e-40b5-8025-f8681350ff7a")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "SW1")
 					(unit 1)
@@ -4618,7 +4618,7 @@
 			(uuid "7a951660-3c88-4139-8b34-316276d7174b")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#FLG12")
 					(unit 1)
@@ -4696,7 +4696,7 @@
 			(uuid "8f74af6e-076f-4bde-8081-a2a3ae2393df")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "R3")
 					(unit 1)
@@ -4735,7 +4735,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:MountingHole_2.9mm_M2.6"
+		(property "Footprint" "p1_transmitter:MountingHole_2.9mm_M2.6"
 			(at 101.6 147.32 0)
 			(hide yes)
 			(show_name no)
@@ -4768,7 +4768,7 @@
 			)
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "H3")
 					(unit 1)
@@ -4844,7 +4844,7 @@
 			(uuid "6f1ce7fd-ceae-4927-bce9-71e318c4255f")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#PWR04")
 					(unit 1)
@@ -4920,7 +4920,7 @@
 			(uuid "c8b30d97-7cdf-4099-a074-bda3b7658073")
 		)
 		(instances
-			(project "p1_zender"
+			(project "p1_transmitter"
 				(path "/05320d18-3dcf-4c0b-95da-44abf9746dab"
 					(reference "#FLG14")
 					(unit 1)

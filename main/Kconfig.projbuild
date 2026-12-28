@@ -1,11 +1,11 @@
-menu "P1-zender"
+menu "P1 Transmitter"
 
     comment "Standaardwaarden. Wijzig ze liever op de webpagina (http://<hostnaam>.local)."
     comment "Wat daar is opgeslagen (NVS) gaat voor; 'Instellingen naar standaard' wist dat."
 
     config P1Z_HOSTNAME
         string "Hostnaam"
-        default "p1-zender"
+        default "p1-transmitter"
 
     config P1Z_WIFI_LOW_POWER
         bool "WiFi-energiebesparing (aan bij voeding uit de P1-poort)"

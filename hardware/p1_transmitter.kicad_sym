@@ -28,7 +28,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:E07-M1101D-SMA"
+		(property "Footprint" "p1_transmitter:E07-M1101D-SMA"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -259,7 +259,7 @@
 				)
 			)
 		)
-		(property "Footprint" "p1_zender:XIAO_ESP32S3_THT"
+		(property "Footprint" "p1_transmitter:XIAO_ESP32S3_THT"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)

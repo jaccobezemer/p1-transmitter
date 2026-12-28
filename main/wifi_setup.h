@@ -1,6 +1,6 @@
 // WiFi credentials in NVS, setup access point, network scan and "join": connect to a network
 // first and only store the credentials when that worked, without a restart.
-// Copy in p1-zender/main and inverter-controller/main: only WIFI_SETUP_AP_SSID differs.
+// Copy in p1-transmitter/main and inverter-controller/main: only WIFI_SETUP_AP_SSID differs.
 //
 // Setup mode (no credentials): the firmware starts an open access point and the normal web page
 // (webui) on it; every unknown URL redirects to the page, so phones open it by themselves. The page

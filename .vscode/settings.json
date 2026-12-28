@@ -10,7 +10,7 @@
     "clangd.arguments": [
       "--background-index",
       "--query-driver=**",
-      "--compile-commands-dir=c:\\Users\\jacco\\Documents\\ESP\\p1-zender\\build"
+      "--compile-commands-dir=c:\\Users\\jacco\\Documents\\ESP\\p1-transmitter\\build"
     ],
     "idf.flashType": "UART",
     "idf.port": "COM6",

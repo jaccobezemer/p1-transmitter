@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Read the p1-zender log over the network (TCP port 23) and reconnect automatically.
+"""Read the p1-transmitter log over the network (TCP port 23) and reconnect automatically.
 
-    python tools/netlog.py                  # p1-zender.local
+    python tools/netlog.py                  # p1-transmitter.local
     python tools/netlog.py 192.168.3.192    # or an IP address / other hostname
-    python tools/netlog.py p1-zender.local --elf build/p1_zender.elf
+    python tools/netlog.py p1-transmitter.local --elf build/p1_transmitter.elf
 
 On connect you first get the buffered history (about 8 KB, boot messages included, and after a
 crash also the lines from before the crash), then live output. Stop with Ctrl+C.
@@ -58,8 +58,8 @@ def decode(line: str, addr2line: str, elf: str) -> list[str]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="p1-zender netwerklog")
-    ap.add_argument("host", nargs="?", default="p1-zender.local")
+    ap = argparse.ArgumentParser(description="p1-transmitter netwerklog")
+    ap.add_argument("host", nargs="?", default="p1-transmitter.local")
     ap.add_argument("port", nargs="?", type=int, default=23)
     ap.add_argument("--elf", help="ELF van de firmware (standaard build/*.elf)")
     args = ap.parse_args()

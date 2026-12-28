@@ -1,4 +1,4 @@
-// Behuizing voor de P1-zender (print v1, 57,5 x 31,5 mm). Maten in mm.
+// Behuizing voor de P1 Transmitter (print v1, 57,5 x 31,5 mm). Maten in mm.
 // Onderbak + deksel (klikt vast) + los knopje. Printbaar zonder support.
 //
 // x en y zoals de print van boven gezien (oorsprong linksonder), z = 0 is de onderkant van de bak.

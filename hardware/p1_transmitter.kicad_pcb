@@ -150,7 +150,7 @@
 			)
 		)
 		(path "/4b4b5d20-248d-44c8-b625-ba4b3affab96")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -455,7 +455,7 @@
 			)
 		)
 	)
-	(footprint "p1_zender:MountingHole_2.9mm_M2.6"
+	(footprint "p1_transmitter:MountingHole_2.9mm_M2.6"
 		(layer "F.Cu")
 		(uuid "12eb2f1d-8a22-4e59-a1b1-9b223a991904")
 		(at 103 128.5)
@@ -507,7 +507,7 @@
 			)
 		)
 		(path "/b878635f-4ac4-40f1-8dc2-bf76062a44ba")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -627,7 +627,7 @@
 			)
 		)
 		(path "/4d2ab32f-719a-47a7-9b30-a85ca0e25021")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -712,7 +712,7 @@
 			)
 		)
 	)
-	(footprint "p1_zender:RJ12_6P6C_P1"
+	(footprint "p1_transmitter:RJ12_6P6C_P1"
 		(layer "F.Cu")
 		(uuid "21a1dff2-65ff-416d-a49c-5a63f8352da6")
 		(at 110.8 118.53 -90)
@@ -763,7 +763,7 @@
 			)
 		)
 		(path "/430e221e-9f19-472f-bf67-0ad69757fa00")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -993,7 +993,7 @@
 			)
 		)
 		(path "/e4b4ee44-9478-45cd-92f0-4729bf227bee")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1078,7 +1078,7 @@
 			)
 		)
 	)
-	(footprint "p1_zender:MountingHole_2.9mm_M2.6"
+	(footprint "p1_transmitter:MountingHole_2.9mm_M2.6"
 		(layer "F.Cu")
 		(uuid "467d1269-61f4-4980-b42a-a114f15a4461")
 		(at 154.5 128.5)
@@ -1130,7 +1130,7 @@
 			)
 		)
 		(path "/e6fa5b0a-0015-403d-9eff-2a9677b9c0b1")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -1250,7 +1250,7 @@
 			)
 		)
 		(path "/54808de5-78ef-4c38-b52b-ba8420d52d73")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1447,7 +1447,7 @@
 			)
 		)
 		(path "/001b691b-bc9d-4899-b538-70fcb9d0d7fb")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1532,7 +1532,7 @@
 			)
 		)
 	)
-	(footprint "p1_zender:MountingHole_2.9mm_M2.6"
+	(footprint "p1_transmitter:MountingHole_2.9mm_M2.6"
 		(layer "F.Cu")
 		(uuid "6192699a-9ac1-41b3-80e9-fd1ee6621aa1")
 		(at 154.5 103)
@@ -1584,7 +1584,7 @@
 			)
 		)
 		(path "/173564ee-01b9-4130-b209-c568d1f5d197")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -1696,7 +1696,7 @@
 			)
 		)
 		(path "/d9395eaf-48b5-4782-be0b-8e2255b841fa")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1980,7 +1980,7 @@
 			)
 		)
 	)
-	(footprint "p1_zender:XIAO_ESP32S3_THT"
+	(footprint "p1_transmitter:XIAO_ESP32S3_THT"
 		(layer "F.Cu")
 		(uuid "ae0bd192-f56d-4f02-8744-646ad06bca47")
 		(at 125.3 111)
@@ -2031,7 +2031,7 @@
 			)
 		)
 		(path "/750bba77-cd92-42e8-9e0b-baac5bc85838")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2403,7 +2403,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "p1_zender:E07-M1101D-SMA"
+	(footprint "p1_transmitter:E07-M1101D-SMA"
 		(layer "F.Cu")
 		(uuid "be760b16-42e9-411b-b4fd-1972c2c3776f")
 		(at 136.5 100.5)
@@ -2454,7 +2454,7 @@
 			)
 		)
 		(path "/5dbdd6c9-dbb2-40ae-a3a6-5c08d08cb4cb")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2640,7 +2640,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "p1_zender:MountingHole_2.9mm_M2.6"
+	(footprint "p1_transmitter:MountingHole_2.9mm_M2.6"
 		(layer "F.Cu")
 		(uuid "cea46d9d-c074-48a2-8e6f-0d39a57597f4")
 		(at 103 103)
@@ -2692,7 +2692,7 @@
 			)
 		)
 		(path "/d7d88577-ca1b-4d87-8d62-a353d472ac86")
-		(sheetfile "p1_zender.kicad_sch")
+		(sheetfile "p1_transmitter.kicad_sch")
 		(attr exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -2833,7 +2833,7 @@
 		(layer "Edge.Cuts")
 		(uuid "5193988f-fd4e-481c-b62b-371539ae1663")
 	)
-	(gr_text "P1-zender v1"
+	(gr_text "P1 Transmitter v1"
 		(at 145 127.5 0)
 		(layer "B.SilkS")
 		(uuid "87756673-c068-47a4-995b-477dfb14f597")
