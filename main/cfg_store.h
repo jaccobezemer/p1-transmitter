@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Settings as a table: each field has a default (from menuconfig), a range and a label. The table
 // is loaded from NVS at boot, shown and edited on the web page (JSON) and saved back to NVS.
 // Identical in p1-transmitter and inverter-controller; the tables themselves are in settings.c.

@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // WiFi credentials in NVS, setup access point, network scan and "join": connect to a network
 // first and only store the credentials when that worked, without a restart.
 // Copy in p1-transmitter/main and inverter-controller/main: only WIFI_SETUP_AP_SSID differs.

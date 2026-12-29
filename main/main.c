@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // P1 sender: reads DSMR telegrams from the smart meter P1 port and forwards them to the receivers
 // (Inverter Controller, ...). Links (settings.h: menuconfig default, web page):
 //   - CC1101 radio (on/off): encrypted value packet (AES-CCM, radio_crypt.h)

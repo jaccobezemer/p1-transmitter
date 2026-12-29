@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Read the p1-transmitter log over the network (TCP port 23) and reconnect automatically.
 
     python tools/netlog.py                  # p1-transmitter.local

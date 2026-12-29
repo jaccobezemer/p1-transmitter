@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // PC test for the radio packet format (p1_radio.c).
 // gcc -Imain test/test_radio.c main/p1_radio.c main/dsmr.c -lm && ./a.out
 #include <math.h>

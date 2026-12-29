@@ -373,3 +373,13 @@ idf.py -p COM4 coredump-info
 - `main/cfg_store.c/.h`, `main/webui.c/.h/.html`, `main/maint_ap.c/.h`: instellingen-opslag,
   webpagina met OTA en onderhouds-AP (zelfde bestanden in beide projecten; samen wijzigen)
 - `main/wifi_setup.c/.h`: WiFi-gegevens in NVS, setup-AP met DNS-omleiding, netwerken zoeken en verbinden zonder herstart (gedeeld met inverter-controller, alleen de AP-naam verschilt)
+
+## Licentie
+
+Copyright 2026 jaccobezemer.
+
+- **Firmware, tests en tools** (alles buiten `hardware/`): [Mozilla Public License 2.0](LICENSE).
+- **Hardware** (`hardware/`: schema, print, gerbers en behuizing):
+  [CERN-OHL-W-2.0](hardware/LICENSE).
+
+Gebruik op eigen risico: er is geen garantie, zie de licentieteksten.

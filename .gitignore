@@ -5,3 +5,5 @@ managed_components/
 main/radio_key.h
 .codegraph/
 dependencies.lock
+# Handleidingen en afbeeldingen van fabrikanten: alleen lokaal
+doc/

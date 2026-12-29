@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Log output over the network: every ESP_LOGx line also goes into a RAM ring buffer, and a small
 // TCP server (port LOG_NET_PORT) streams it to one client. On connect the client first gets the
 // buffered history (boot messages included), then live output.

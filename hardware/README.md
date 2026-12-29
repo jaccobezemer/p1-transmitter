@@ -83,3 +83,15 @@ Een printbare behuizing (OpenSCAD en STL) staat in [`behuizing/`](behuizing/READ
 De firmware is aangepast aan deze print: `main/radio_config.h` (SCK 8, MOSI 7, MISO 9, CSN 44),
 menuconfig-standaarden led GPIO43 en knop GPIO6, P1-RX GPIO1, en `sdkconfig.defaults` op esp32s3
 met 8 MB flash. Eenmalig `idf.py set-target esp32s3` en via USB flashen (zie de hoofd-README).
+
+## Licentie
+
+Copyright jaccobezemer 2026.
+
+This source describes Open Hardware and is licensed under the CERN-OHL-W v2. You may redistribute and
+modify this source and make products using it under the terms of the CERN-OHL-W v2
+(https://ohwr.org/cern_ohl_w_v2.txt, see [LICENSE](LICENSE)). This source is distributed WITHOUT ANY
+EXPRESS OR IMPLIED WARRANTY, INCLUDING OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A
+PARTICULAR PURPOSE. Please see the CERN-OHL-W v2 for applicable conditions.
+
+Source location: https://github.com/jaccobezemer/p1-transmitter

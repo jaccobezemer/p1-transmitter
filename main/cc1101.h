@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Minimal CC1101 driver (ESP-IDF, SPI) for short fixed packets.
 // Identical copy in p1-transmitter/main and inverter-controller/main: change both together.
 //

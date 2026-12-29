@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Web page on port 80: status, settings (cfg_store table), WiFi network, restart and firmware
 // update over WiFi (OTA). Identical in p1-transmitter and inverter-controller; the project supplies the title,
 // the settings table and a callback that fills the status groups.

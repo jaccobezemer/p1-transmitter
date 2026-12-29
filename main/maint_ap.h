@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Maintenance access point for "ESP-NOW without WiFi connection": an open AP on the ESP-NOW channel,
 // so the web page (status, settings, OTA) and the network log are reachable at 192.168.4.1 without
 // a router. ESP-NOW keeps working on the same channel. Identical in p1-transmitter and inverter-controller.

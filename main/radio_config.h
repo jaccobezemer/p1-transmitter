@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // CC1101 radio link to the Inverter Controller. Pins and RF settings are deliberately a header and not
 // Kconfig: changing them recompiles only this component. Radio on/off and the data rate are
 // settings (settings.h: menuconfig default, web page).
