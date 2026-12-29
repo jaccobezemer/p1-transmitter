@@ -1,4 +1,4 @@
-// Copyright jaccobezemer 2026. SPDX-License-Identifier: CERN-OHL-W-2.0 (zie hardware/LICENSE)
+// Copyright Jacco Bezemer 2026. SPDX-License-Identifier: CERN-OHL-W-2.0 (zie hardware/LICENSE)
 // Bron: https://github.com/jaccobezemer/p1-transmitter
 
 // Behuizing voor de P1 Transmitter (print v1, 57,5 x 31,5 mm). Maten in mm.

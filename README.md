@@ -376,7 +376,7 @@ idf.py -p COM4 coredump-info
 
 ## Licentie
 
-Copyright 2026 jaccobezemer.
+Copyright 2026 Jacco Bezemer.
 
 - **Firmware, tests en tools** (alles buiten `hardware/`): [Mozilla Public License 2.0](LICENSE).
 - **Hardware** (`hardware/`: schema, print, gerbers en behuizing):

@@ -86,7 +86,7 @@ met 8 MB flash. Eenmalig `idf.py set-target esp32s3` en via USB flashen (zie de 
 
 ## Licentie
 
-Copyright jaccobezemer 2026.
+Copyright Jacco Bezemer 2026.
 
 This source describes Open Hardware and is licensed under the CERN-OHL-W v2. You may redistribute and
 modify this source and make products using it under the terms of the CERN-OHL-W v2
